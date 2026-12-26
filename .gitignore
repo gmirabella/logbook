@@ -1,0 +1,15 @@
+node_modules/
+.expo/
+dist/
+android/
+ios/
+generated.json
+*.csv
+*.db
+*.sqlite*
+*.keystore
+*.jks
+*.pem
+.env*
+.DS_Store
+private/
