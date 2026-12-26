@@ -1,0 +1,240 @@
+import { Journal } from '../src/journal';
+import { changeStatus, emptyDB, rollPeriods } from '../src/data';
+import { csvTitles, exportCSV } from '../src/csv';
+import { chooseCSV, readState, saveCSV, writeState } from '../src/storage';
+import { fonts, themes } from '../src/ui';
+
+jest.mock('../src/storage', () => ({
+  readState: jest.fn(),
+  writeState: jest.fn(),
+  chooseCSV: jest.fn(),
+  saveCSV: jest.fn(),
+}));
+
+let journal: Journal;
+let saved: string | null;
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.setSystemTime(new Date(2026, 5, 15, 12));
+  jest.resetAllMocks();
+  saved = null;
+  jest.mocked(readState).mockImplementation(async () => saved);
+  jest.mocked(writeState).mockImplementation(async (value) => {
+    saved = value;
+  });
+  journal = new Journal();
+  journal.db.name = 'Nova';
+  journal.open(0);
+});
+
+afterEach(() => {
+  journal.destroy();
+  jest.useRealTimers();
+});
+
+test('new audio entry waits for consent, then I starts, F finishes and U reopens it once', () => {
+  journal.add();
+  journal.configure('  Night Crossing  ', 'A. Writer');
+  expect(journal.screen).toBe('config');
+  expect(journal.db.titles).toHaveLength(0);
+  journal.draft.type = 1;
+  journal.draft.status = 1;
+  journal.commit();
+  const t = journal.titles[journal.index];
+  expect(t).toMatchObject({ title: 'Night Crossing', type: 1, status: 1 });
+  expect(journal.event?.kind).toBe('new');
+  expect(journal.shelf).toBe(0);
+  expect(journal.tab).toBe(1);
+
+  journal.status(t, 0); // I
+  expect(t.startedAt).toBeDefined();
+  expect(journal.titles[journal.index]).toBe(t);
+  journal.status(t, 3); // F
+  journal.status(t, 3);
+  expect(journal.screen).toBe('detail');
+  expect(journal.event?.kind).toBe('finish');
+  expect(t.finishedAt).toBeDefined();
+  expect(t.previousStatus).toBe(0);
+  expect(journal.db.counts).toEqual([
+    [1, 0, 0],
+    [1, 0, 0],
+  ]);
+  jest.advanceTimersByTime(900);
+  expect(journal.event).toBeUndefined();
+
+  journal.status(t, t.previousStatus!); // U
+  expect(journal.screen).toBe('library');
+  expect(t.finishedAt).toBeUndefined();
+  expect(journal.titles[journal.index]).toBe(t);
+  expect(journal.db.counts).toEqual([
+    [0, 0, 0],
+    [0, 0, 0],
+  ]);
+});
+
+test('dropping from General and reopening restores the original shelf without goal credit', () => {
+  journal.command('/add film Quiet Water');
+  journal.commit();
+  const t = journal.item;
+  journal.status(t, 4);
+  expect(journal.event?.kind).toBe('drop');
+  expect(t.previousStatus).toBe(2);
+  journal.status(t, t.previousStatus!);
+  expect([journal.shelf, journal.tab]).toEqual([2, 2]);
+  expect(journal.db.counts).toEqual([
+    [0, 0, 0],
+    [0, 0, 0],
+  ]);
+});
+
+test('TV completions are per season, and reopening touches only the selected season', () => {
+  journal.command('/add tv North');
+  journal.commit(true);
+  const t = journal.item;
+  t.episode = 8;
+  journal.status(t, 3);
+  expect(t.done).toEqual([1]);
+  // Moving the bookmark is distinct from reopening season one.
+  Object.assign(t, { season: 2, episode: 1, status: 0 });
+  journal.select(t, true);
+  expect(journal.db.counts[0][2]).toBe(1);
+  journal.status(t, 3);
+  expect(t.done).toEqual([1, 2]);
+  expect(journal.db.counts[1][2]).toBe(2);
+  journal.status(t, 0);
+  expect(t.done).toEqual([1]);
+  expect(journal.db.counts).toEqual([
+    [0, 0, 1],
+    [0, 0, 1],
+  ]);
+});
+
+test('rollover keeps yearly credit until January and preserves disabled targets', () => {
+  const db = emptyDB('Nova', false);
+  db.goals[0][0] = 0;
+  const [book, audio] = csvTitles('Title,Author,Type\nSea,A,Book\nBay,B,Audiobook', db).added;
+  db.titles.push(book, audio);
+  changeStatus(db, book, 3);
+  jest.setSystemTime(new Date(2026, 6, 1, 12));
+  changeStatus(db, audio, 3);
+  expect(db.counts).toEqual([
+    [1, 0, 0],
+    [2, 0, 0],
+  ]);
+  changeStatus(db, book, 0);
+  expect(db.counts).toEqual([
+    [1, 0, 0],
+    [1, 0, 0],
+  ]);
+  jest.setSystemTime(new Date(2027, 0, 1, 12));
+  rollPeriods(db);
+  expect(db.counts).toEqual([
+    [0, 0, 0],
+    [0, 0, 0],
+  ]);
+  expect(db.goals[0][0]).toBe(0);
+});
+
+test('import previews unique records, deduplicates on the shelf, and allows cancellation', async () => {
+  journal.command('/add audio Sea');
+  journal.commit();
+  const csv =
+    '\uFEFFsep=;\r\nTitle;Author;Type;Binding;Exclusive Shelf;My Review;ISBN13\r\n' +
+    'sea;;Audiobook;;read;;\r\nSea;;Film;;watched;;\r\n SEA ;;film;;watched;;\r\n' +
+    'Night;Author;;Audio CD;read;"A; ""quote""\nB";="9781234567890"\r\n';
+  jest.mocked(chooseCSV).mockResolvedValue(csv);
+  journal.command('/import');
+  await journal.transfer(true);
+  expect(journal.screen).toBe('preview');
+  expect(journal.skipped).toBe(2);
+  expect(journal.incoming).toHaveLength(2);
+  expect(journal.incoming[0].type).toBe(2);
+  expect(journal.incoming[1]).toMatchObject({
+    type: 1,
+    status: 3,
+    note: 'A; "quote"\nB',
+    isbn: '9781234567890',
+  });
+  journal.back();
+  expect(journal.db.titles).toHaveLength(1);
+  expect(journal.db.counts[0]).toEqual([0, 0, 0]);
+});
+
+test('CSV export protects formulas and round-trips dates, notes, artwork and bookmarks', async () => {
+  journal.command('/add tv North');
+  journal.commit(true);
+  Object.assign(journal.item, { season: 3, episode: 4, done: [1, 2], note: '=1+2\n"quoted", é' });
+  journal.command('/add film West');
+  journal.draft.art = 'Q123';
+  journal.commit();
+  jest.mocked(saveCSV).mockResolvedValue(true);
+  journal.command('/export');
+  await journal.transfer(false);
+  const csv = jest.mocked(saveCSV).mock.calls[0][0];
+  expect(csv).toContain('"\'=1+2');
+  const db = emptyDB('New', false);
+  db.titles = csvTitles(csv, db).added;
+  expect(db.titles[0].art).toBe('Q123');
+  expect(db.titles[1]).toMatchObject({
+    note: '=1+2\n"quoted", é',
+    done: [1, 2],
+    season: 3,
+    episode: 4,
+  });
+  expect(exportCSV(db)).toBe(csv);
+  expect(csvTitles(csv, db).skipped).toBe(2);
+  expect(() => csvTitles('Title,Author\n"broken,A', db)).toThrow();
+});
+
+test('commands switch shelves, filter titles and return without exposing unfinished notes', () => {
+  journal.command('/add book Bright Water');
+  journal.commit(true);
+  journal.item.note = 'secret';
+  journal.command('/films');
+  expect(journal.shelf).toBe(2);
+  journal.command('/tv');
+  expect(journal.shelf).toBe(3);
+  journal.command('/find SECRET');
+  expect(journal.titles).toHaveLength(0);
+  journal.command('/find bright water');
+  expect(journal.titles.map((t) => t.title)).toEqual(['Bright Water']);
+  journal.back();
+  expect(journal.shelf).toBe(3);
+  journal.command('/books');
+  expect(journal.shelf).toBe(0);
+  journal.command('/help');
+  expect(journal.screen).toBe('help');
+});
+
+test('a fresh journal restores theme, font, selected title and last shelf', async () => {
+  journal.panel('command');
+  journal.command('/theme night');
+  journal.panel('command');
+  journal.command('/font JetBrains Mono');
+  for (const title of ['East', 'West']) {
+    journal.command('/add film ' + title);
+    journal.commit();
+  }
+  journal.choose(1);
+  jest.advanceTimersByTime(300);
+  const restored = new Journal();
+  await restored.init();
+  expect(restored.screen).toBe('library');
+  expect(themes[restored.state.theme][0]).toBe('night');
+  expect(fonts[restored.state.font][0]).toBe('jetbrains');
+  expect([restored.shelf, restored.tab, restored.index]).toEqual([2, 2, 1]);
+  expect(restored.titles[restored.index].title).toBe('East');
+  restored.destroy();
+});
+
+test('first launch and invalid data route to different screens without overwriting storage', async () => {
+  const fresh = new Journal();
+  await fresh.init();
+  expect(fresh.screen).toBe('intro');
+  saved = '{broken';
+  await fresh.init();
+  expect(fresh.screen).toBe('recover');
+  expect(writeState).not.toHaveBeenCalled();
+  fresh.destroy();
+});

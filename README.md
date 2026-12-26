@@ -1,58 +1,86 @@
-# Logbook
+<h1><img src="assets/icon.png" width="40" height="40" alt="" align="absmiddle" /> Logbook</h1>
 
-A reading and viewing journal for Android phones with a physical keyboard, designed for compact screens like the **Unihertz Titan 2 Elite**, **Unihertz Titan** and **Clicks Communicator**. Keep books and audiobooks together, switch to films or TV, and pick up where you left off.
+A reading and viewing journal for Android phones with physical keyboards. Designed around the compact screen of the **Unihertz Titan 2 Elite**, Logbook puts a short list of titles, your place in it and the keys you need on one screen. Other target devices include the **Unihertz Titan** and **Clicks Communicator**.
+
+<p align="center">
+  <img src="docs/titan-orange.png" width="430" alt="Logbook on an orange Titan 2 Elite Pro, showing the screen above the physical keyboard" />
+</p>
 
 <p>
-  <img src="docs/books.png" width="32%" alt="Day theme with two books in Fast lane" />
-  <img src="docs/series.png" width="32%" alt="Night theme showing a completed TV season and episode bookmark" />
+  <img src="docs/books.png" width="32%" alt="Books in the Fast lane shortlist" />
+  <img src="docs/series.png" width="32%" alt="TV series with a season and episode bookmark" />
   <img src="docs/profile.png" width="32%" alt="Monthly goals for books, films and TV seasons" />
 </p>
 
-## Try it
+*Design mockups. The three screens come from an earlier preview. The current Android app may look different.*
 
-This is an early Android preview. To try the interface on a computer, [download the ZIP](https://github.com/gmirabella/logbook/archive/refs/heads/main.zip), extract it and open `index.html` in your browser. For Expo Go, see [Run on a phone](#run-on-a-phone).
+## Try the Android preview
 
-Enter your name. Press **Tab** to switch from sample titles to **Empty logbook**, then **Enter** to start. Your library stays on this device. The browser and phone each keep their own copy.
+There’s no APK yet. Future downloads will appear on [GitHub Releases](https://github.com/gmirabella/logbook/releases). The current preview is a native React Native app written in TypeScript.
 
-## Add your first book
+1. Install Node.js and npm on your computer and **Expo Go for SDK 58** on your Android phone.
+2. [Download the source](https://github.com/gmirabella/logbook/archive/refs/heads/main.zip), extract it and open a terminal in the folder containing `package.json`.
+3. Connect both devices to the same Wi-Fi network. Run the following command and scan the terminal QR code with Expo Go.
+
+```sh
+npm ci && npx expo start --go
+```
+
+Enter your name, then choose **Sample** to explore a populated library or **Empty** to start with your own titles.
+
+## Log your first audiobook
 
 1. Press **Z** for Books, then **N** for a new title.
-2. Type a title. Press **Enter** to use it as written or **Tab** to search online.
-3. Pick **B** for Book or **A** for Audio.
-4. Press **I** to put it **In progress** immediately. To save it for later, pick **L** for **Fast lane** or **G** for **General**, then **Enter**.
+2. Type the title. Press **Enter** to save it as written or choose **Catalog** to look it up online.
+3. Press **A** for Audio or **B** for Book. Start it with **I** or pick **L** for Fast lane or **G** for General and press **Enter** to save. **Fast lane** is your shortlist and **General** holds the rest.
+4. When you finish, press **F**. You can leave a note then, or when you drop a title.
 
-**Fast lane** is your shortlist of what to start next. **General** holds everything else you might want to start. When you finish, press **F**. You can then add a note or go straight back to the list.
+Books and audiobooks share one list and count equally toward your goals. Finished entries show **READ** or **LISTENED**. Films and TV series have separate lists. For TV, bookmark an episode as `2.6` for season 2, episode 6. Each completed season counts toward your TV goal.
 
 ## Keyboard guide
 
-| Keys | Action |
+Shortcuts work outside text fields. The bottom row shows the actions available on the current screen.
+
+| Press | Action |
 | --- | --- |
-| **W** / **S** | Move up or down. Keep going to change pages. |
-| **A** / **D** | Switch tabs. The active icon has a text label. |
-| **Enter** | Open a title or confirm a choice |
-| **Esc** / **Back** | Go back |
-| **H** | Home |
-| **Z** · **C** · **V** | Books · Films · TV series |
-| **R** | Search your saved titles, creators and notes |
-| **N** · **I** · **F** | New title · In progress · Finish |
-| **X** in a title | Drop it and optionally add a note |
-| **U** in a closed title | Reopen it |
-| **E** / **B** in TV details | Next episode / set a bookmark such as `2.6` |
-| **P** | Goals. Use **A** / **D** for month or year, **Enter** to edit, **0** to disable a target. |
-| **T** | Switch between Day and Night |
+| **W** / **S** | Move up or down, continuing onto the next page |
+| **A** / **D** | Change tabs |
+| **Enter** / **Android Back** | Open or confirm / go back |
+| **H** / **P** | Home / profile and goals |
+| **Z** / **C** / **V** | Books and audio / films / TV series |
+| **X** on Home | Return to your last film or TV list |
+| **N** / **I** / **F** | Add a title / start it / finish it |
+| **X** in title details | Drop the title |
+| **U** on a closed entry | Reopen it |
+| **E** / **B** in TV details | Next episode / set a bookmark |
 | **B** on Home | Import / Export |
-| **?** / **/** | Key guide / command menu |
+| **R** | Search your saved library |
+| **?** / **/** | Show shortcuts / open commands |
 
-Arrow keys also work. On keyboards that send scroll events, swipe vertically to move through titles or horizontally to change tabs. Touch controls remain available.
+Try typing `/add audio Dune`, `/find Dune` or `/art` from a list and pressing **Enter**.
 
-Try `/add audio Dune`, `/find Dune` or `/theme night`. Press **Tab** to complete a command. Books and audio count toward the same goal. For TV, **F** counts a finished season.
+Press **P**, then **A** or **D** to edit monthly and yearly targets for books, films and TV seasons. Set a target to **0** to turn it off.
 
-## Move your library
+Hardware testing is ongoing. Android may handle **Tab**, arrow keys and keyboard swipes differently across devices. Use **W** and **S** if the keyboard surface doesn’t scroll. You can also tap the controls or swipe through the lists.
 
-Use **Home → Import / Export**. To start with your own library, choose **Empty logbook** on first launch.
+## Make it yours
 
-- **Import** (`/import`) accepts Goodreads exports and UTF-8 CSV files up to 5 MB. Include the headers `Title` and `Author`. Separate columns with commas or semicolons. Check the preview and confirm. Existing matches are skipped.
-- **Export** (`/export`) saves a Logbook CSV with all lists, notes and TV bookmarks. On Android, choose a writable folder. Keep the file private. Goals and profile settings stay on the original device.
+Press **T** or **K**, then the number of your choice. The font applies throughout the app, including menus and notes.
+
+| Number | **T** · Theme | **K** · Font |
+| --- | --- | --- |
+| 1 | Day | VCR OSD Mono |
+| 2 | Night | IBM Plex Mono |
+| 3 | Catppuccin Mocha | JetBrains Mono |
+| 4 | Darcula | Fira Code |
+| 5 | Monochrome | Victor Mono Italic |
+| 6 | | VT323 |
+
+Twenty illustrated landscapes accompany your lists. Three brief animations mark changes in your journal. A boat sets sail when you add a title, stars appear when you finish one and an anchor drops when you set one aside.
+
+## Bring your library
+
+Press **H** then **B** to open **Import / Export**. Use `/import` for a Goodreads export or a UTF-8 CSV up to 5 MB. Include `Title` and `Author` headers and separate columns with commas or semicolons. Logbook skips existing matches.
 
 ```csv
 Title,Author,Binding,Exclusive Shelf
@@ -60,17 +88,12 @@ Piranesi,Susanna Clarke,Hardcover,currently-reading
 Dune,Frank Herbert,Audiobook,to-read
 ```
 
-Catalogue searches use [Open Library](https://openlibrary.org/), [Wikidata](https://www.wikidata.org/) and [TVmaze](https://www.tvmaze.com/api) (CC BY-SA). Opening a book or film may request artwork using its title, ISBN or catalogue ID. If the artwork is unavailable, the controls still work offline.
+Use `/export` and choose a writable Android folder. The CSV includes all lists, notes and TV bookmarks. **Keep the file private.** Your profile, preferences and goals stay on this device. Export before clearing Expo Go data, uninstalling or moving to a standalone build.
 
-## Run on a phone
+## Privacy and feedback
 
-With Node.js and npm installed, open a terminal in the extracted folder and run
+Your journal is stored locally. Manual entries and saved lists work offline. Online searches send your query to [Open Library](https://openlibrary.org/), [Wikidata](https://www.wikidata.org/) or [TVmaze](https://www.tvmaze.com/api) (CC BY-SA). Opening a title may request artwork using its title, ISBN or catalog ID from Open Library or [Wikimedia Commons](https://commons.wikimedia.org/).
 
-```sh
-npm ci
-npm start -- --go
-```
+During the preview, `/report` works only when the author has configured a feedback relay. Review the draft and press **Y** to publish. Submitting a report sends the title and description you enter to a **public GitHub issue**. Leave out personal information and private notes. You can also [open an issue directly](https://github.com/gmirabella/logbook/issues/new).
 
-Connect your phone and computer to the same Wi-Fi and scan the terminal QR code with a compatible Expo Go version. The screenshots above are from a simulated compact viewport. Hardware testing is ongoing.
-
-Typography uses VCR OSD Mono by Riciery Leal and IBM Plex Mono by IBM.
+VCR OSD Mono by Riciery Leal. See [font licenses](licenses/) for the other typefaces.

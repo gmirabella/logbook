@@ -4,6 +4,13 @@
     "slug": "logbook",
     "version": "0.1.0",
     "userInterfaceStyle": "dark",
-    "android": { "package": "com.gmirabella.logbook" }
+    "android": {
+      "package": "com.gmirabella.logbook",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive.png",
+        "backgroundColor": "#171714"
+      }
+    },
+    "icon": "./assets/icon.png"
   }
 }

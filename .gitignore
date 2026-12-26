@@ -13,3 +13,4 @@ generated.json
 .env*
 .DS_Store
 private/
+local-preview.json
