@@ -2,19 +2,18 @@
 
 A reading and viewing journal for Android phones with physical keyboards. Designed around the compact screen of the **Unihertz Titan 2 Elite**, Logbook puts a short list of titles, your place in it and the keys you need on one screen. Other target devices include the **Unihertz Titan** and **Clicks Communicator**.
 
-[Add a title](#add-a-book-film-or-tv-series) · [Keyboard guide](#keyboard-guide) · [Install the preview](#try-the-android-preview) · [Import and export](#bring-your-library)
+[**Download the latest Android APK**](https://github.com/gmirabella/logbook/releases/latest/download/Logbook.apk) · [Release notes and SHA-256](https://github.com/gmirabella/logbook/releases/latest)
+
+[Add a title](#add-a-book-film-or-tv-series) · [Keyboard guide](#keyboard-guide) · [Themes and fonts](#choose-your-theme-and-font) · [Install](#install-on-android) · [Import and export](#bring-your-library)
 
 <p align="center">
-  <img src="docs/titan-orange.png" width="430" alt="Logbook on an orange Titan 2 Elite Pro, showing the screen above the physical keyboard" />
+  <img src="docs/titan-orange.png" width="48%" alt="Books in Day, with a whale, a reading list and book or audio tags" />
+  <img src="docs/titan-catppuccin.png" width="48%" alt="TV series in Catppuccin Mocha, with an empty swing and episode bookmarks" />
 </p>
 
-<p>
-  <img src="docs/books.png" width="32%" alt="Books in the Fast lane shortlist" />
-  <img src="docs/series.png" width="32%" alt="TV series with a season and episode bookmark" />
-  <img src="docs/profile.png" width="32%" alt="Monthly goals for books, films and TV seasons" />
-</p>
+*Titan 2 Elite Pro mockups with sample titles. Books in Day (left) and TV series in Catppuccin Mocha (right).*
 
-*Design mockups. The three screens come from an earlier preview. The current Android app may look different.*
+**Choose any of 6 themes and 6 fonts.** Press **T → 1** for Day or **T → 3** for Catppuccin Mocha. Both examples use **K → 1** for VCR OSD Mono. [See the full list](#choose-your-theme-and-font).
 
 ## Add a book, film or TV series
 
@@ -94,9 +93,13 @@ Press **/** once. The slash is already in the field. Type the rest of the comman
 | `/theme 6` · `/font 1` | Picks Terminal Green or VCR OSD Mono |
 | `/import` · `/export` · `/report` | Opens the corresponding screen for review |
 
-## Make it yours
+## Choose your theme and font
 
-New journals open with VCR OSD Mono on the yellow-green Day background. For black text on pure white, press **T** then **5**. Your choices are saved on this device. Press **T** or **K**, then the number of your choice. The font applies throughout the app, including menus and notes.
+From Home or a list, press **T** for the theme or **K** for the font. Then press a number from **1** to **6**. You can mix any theme with any font.
+
+For example, press **T → 3**, then **K → 5** for Catppuccin Mocha with Victor Mono Italic. The font applies to the whole app, including menus, shortcuts and notes. Your choices are saved on this device.
+
+New journals start with Day and VCR OSD Mono. To restore both defaults, press **T → 1**, then **K → 1**.
 
 | Number | **T** · Theme | **K** · Font |
 | --- | --- | --- |
@@ -127,9 +130,19 @@ Dune,Frank Herbert,Audiobook,to-read
 
 Use `/export` and choose a writable Android folder. The CSV includes all lists, notes and TV bookmarks. **Keep the file private.** Your profile, preferences and goals stay on this device. Export before clearing Expo Go data, uninstalling or moving to a standalone build.
 
-## Try the Android preview
+## Install on Android
 
-There’s no APK yet. Future downloads will appear on [GitHub Releases](https://github.com/gmirabella/logbook/releases). The current preview is a native React Native app written in TypeScript.
+1. Download [Logbook.apk](https://github.com/gmirabella/logbook/releases/latest/download/Logbook.apk) on your phone. The [release page](https://github.com/gmirabella/logbook/releases/latest) includes the SHA-256 checksum.
+2. Open the APK. If prompted, allow installs from the app that opened the file. You can turn that permission off again after installing.
+3. Enter your name. Press **1** to try sample titles or **2** to start with an empty journal. Logbook remembers your last list.
+
+**Moving from Expo Go?** Export with **H → B → E** before switching. In the installed app, choose an empty journal and press **H → B → I** to import the CSV. Set up your goals and preferences again.
+
+For updates, install the new APK over the previous version. Keep a CSV backup before changing devices or uninstalling.
+
+### Run the source in Expo Go
+
+For development, try the TypeScript app in Expo Go. The APK includes a native Android keyboard module that Expo Go cannot load.
 
 1. Install Node.js and npm on your computer and **Expo Go for SDK 58** on your Android phone.
 2. [Download the source](https://github.com/gmirabella/logbook/archive/refs/heads/main.zip), extract it and open a terminal in the folder containing `package.json`.
@@ -139,12 +152,12 @@ There’s no APK yet. Future downloads will appear on [GitHub Releases](https://
 npm ci && npx expo start --go
 ```
 
-Enter your name, then press **1** for sample titles or **2** for an empty journal. Logbook remembers your last list.
-
 ## Privacy and feedback
 
 Your journal is stored locally. Manual entries and saved lists work offline. Online searches send your query to [Open Library](https://openlibrary.org/), [Wikidata](https://www.wikidata.org/) or [TVmaze](https://www.tvmaze.com/api) (CC BY-SA). Opening a title may request artwork using its title, ISBN or catalog ID from Open Library or [Wikimedia Commons](https://commons.wikimedia.org/).
 
-During the preview, `/report` works only when the author has configured a feedback relay. Review the draft and press **Y** to publish. Submitting a report sends the title and description you enter to a **public GitHub issue**. Leave out personal information and private notes. You can also [open an issue directly](https://github.com/gmirabella/logbook/issues/new).
+[Report a problem on GitHub](https://github.com/gmirabella/logbook/issues/new). Include your device, keyboard app and the keys you pressed. Issues are public. Keep personal notes and CSV files private.
+
+The in-app `/report` form requires a feedback relay. It is disabled in the v0.1.0 APK.
 
 VCR OSD Mono by Riciery Leal. See [font licenses](licenses/) for the other typefaces.
