@@ -15,7 +15,7 @@ export function isMonochrome(theme: string) {
 // Map the two ink levels of the source plates to the current palette.
 // Keep the full luminance range on covers so printed type stays readable.
 export function inkMatrix(theme: string, plate = true) {
-  const [shadow, light] = inks[theme] ?? inks.day;
+  const [shadow, light] = inks[theme] ?? inks.mono;
   const matrix: number[] = [];
   for (const start of [1, 3, 5]) {
     const a = parseInt(shadow.slice(start, start + 2), 16) / 255;

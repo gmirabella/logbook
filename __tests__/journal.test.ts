@@ -165,7 +165,12 @@ test('import previews unique records, deduplicates on the shelf, and allows canc
 test('CSV export protects formulas and round-trips dates, notes, artwork and bookmarks', async () => {
   journal.command('/add tv North');
   journal.commit(true);
-  Object.assign(journal.item, { season: 3, episode: 4, done: [1, 2], note: '=1+2\n"quoted", é' });
+  Object.assign(journal.item, {
+    season: 3,
+    episode: 4,
+    done: [1, 2],
+    note: '=1+2\n"quoted", é',
+  });
   journal.command('/add film West');
   journal.draft.art = 'Q123';
   journal.commit();
@@ -238,6 +243,45 @@ test('first launch and invalid data route to different screens without overwriti
   expect(fresh.screen).toBe('recover');
   expect(writeState).not.toHaveBeenCalled();
   fresh.destroy();
+});
+
+test('the 0.1.0 default pair changes once, preserving the journal and later choices', async () => {
+  journal.command('/add book Dune');
+  journal.commit();
+  const { appearanceVersion, ...legacy } = journal.state;
+  saved = JSON.stringify({
+    ...legacy,
+    theme: 0,
+    font: 0,
+    scenes: { home: 'Port of Dawn' },
+  });
+  const updated = new Journal();
+  await updated.init();
+  expect(updated.state).toMatchObject({ theme: 4, font: 2 });
+  expect(updated.db).toEqual(journal.db);
+  const allowed = new Set(plates.map(({ name }) => name));
+  expect(Object.values(updated.state.scenes)).toHaveLength(5);
+  expect(Object.values(updated.state.scenes).every((name) => allowed.has(name))).toBe(true);
+  updated.command('/theme day');
+  updated.command('/font vcr');
+  updated.destroy();
+  const reopened = new Journal();
+  await reopened.init();
+  expect(reopened.state).toMatchObject({ theme: 0, font: 0 });
+  reopened.destroy();
+});
+
+test.each([
+  [0, 3],
+  [2, 0],
+  [1, 5],
+])('preserves custom 0.1.0 theme %i and font %i', async (theme, font) => {
+  const { appearanceVersion, ...legacy } = journal.state;
+  saved = JSON.stringify({ ...legacy, theme, font });
+  const updated = new Journal();
+  await updated.init();
+  expect(updated.state).toMatchObject({ theme, font });
+  updated.destroy();
 });
 
 test('five different scenes stay fixed across tabs and change on every reopening', async () => {

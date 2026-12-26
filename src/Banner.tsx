@@ -26,12 +26,10 @@ function Ink({ theme, plate }: { theme: string; plate: boolean }) {
 
 export const Banner = memo(function Banner({ theme, width, height, index }: Frame & { index: number }) {
   const scene = plates[index];
-  // The originals are individual 336x129 prints. New panoramas share
-  // a sheet. The SVG viewport clips the other rows at every density.
-  const band = scene.band;
-  const h = band ? Math.min(height, (width * (band[1] - band[0])) / 1536) : height;
-  const sourceHeight = band ? (h * 1024) / (band[1] - band[0]) : Math.max(height, (width * 129) / 336);
-  const y = band ? (-band[0] * sourceHeight) / 1024 : (height - sourceHeight) / 2;
+  const [top, bottom] = scene.band;
+  const h = Math.min(height, (width * (bottom - top)) / 1536);
+  const sourceHeight = (h * 1024) / (bottom - top);
+  const y = (-top * sourceHeight) / 1024;
   return (
     <Svg
       key={index}

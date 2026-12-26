@@ -1,5 +1,7 @@
 import { styleFor } from '../src/ui';
-jest.mock('react-native-keyboard-controller', () => require('react-native-keyboard-controller/jest'));
+jest.mock('react-native-keyboard-controller', () =>
+  require('react-native-keyboard-controller/jest'),
+);
 jest.mock('../src/shortcutView', () => ({ ShortcutView: null }));
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
@@ -45,7 +47,9 @@ async function key(keyName: string) {
   });
   const previous = buffers.get(proxy) ?? ' '.repeat(16);
   if (keyName === 'Enter') {
-    await fireEvent(proxy, 'submitEditing', { nativeEvent: { text: previous } });
+    await fireEvent(proxy, 'submitEditing', {
+      nativeEvent: { text: previous },
+    });
     return;
   }
   const next = keyName === 'Backspace' ? previous.slice(0, -1) : previous + keyName;
@@ -71,14 +75,20 @@ test('logs an audiobook, saves a note and changes the theme and font using the k
   await key('a');
   await key('i');
   expect(screen.getByText(title)).toBeTruthy();
-  expect(saved().db.titles.find((t) => t.title === title)).toMatchObject({ type: 1, status: 0 });
+  expect(saved().db.titles.find((t) => t.title === title)).toMatchObject({
+    type: 1,
+    status: 0,
+  });
 
   await key('f');
   expect(saved().db.counts.map((period) => period[0])).toEqual(booksBefore.map((n) => n + 1));
   await key('Enter');
   const note = 'I could hear the foghorn in the final chapter.';
   await submit(/note/i, note);
-  expect(saved().db.titles.find((t) => t.title === title)).toMatchObject({ status: 3, note });
+  expect(saved().db.titles.find((t) => t.title === title)).toMatchObject({
+    status: 3,
+    note,
+  });
   await key('Backspace');
   expect(screen.getAllByText('LISTENED').length).toBeGreaterThan(0);
 
@@ -95,7 +105,7 @@ test('logs an audiobook, saves a note and changes the theme and font using the k
   expect(screen.getByText(title)).toBeTruthy();
 });
 
-test('fresh journals use LCD Day and VCR. Only the preview shortcut input suppresses text suggestions', async () => {
+test('fresh journals use Monochrome and JetBrains Mono. Only the preview shortcut input suppresses text suggestions', async () => {
   await render(<App />);
   const editor = await screen.findByLabelText('Your name');
   expect(editor.props.secureTextEntry).toBeFalsy();
@@ -110,8 +120,15 @@ test('fresh journals use LCD Day and VCR. Only the preview shortcut input suppre
   await key('s');
   await key('Enter');
   expect(saved().db.titles).toHaveLength(0);
-  expect(saved()).toMatchObject({ theme: 0, font: 0 });
-  expect(styleFor(0, 0, 360, 368, true)).toMatchObject({ theme: 'day', font: 'vcr', bg: '#bacd81' });
+  expect(saved()).toMatchObject({ theme: 4, font: 2 });
+  expect(styleFor(saved().theme, saved().font, 360, 368, true)).toMatchObject({
+    theme: 'mono',
+    font: 'jetbrains',
+    titleFont: 'jetbrains',
+    bg: '#ffffff',
+    fg: '#000000',
+  });
+  expect(screen.getByText('LOGBOOK')).toHaveStyle({ fontFamily: 'jetbrains' });
   await key('n');
   expect(screen.getByLabelText('Title').props.secureTextEntry).toBeFalsy();
 });
@@ -144,7 +161,11 @@ test('film lookup explains search and manual entry, then shows the list choices'
   await key('Enter');
   await key('l');
   await key('Enter');
-  expect(saved().db.titles[0]).toMatchObject({ title: 'Arrival', type: 2, status: 1 });
+  expect(saved().db.titles[0]).toMatchObject({
+    title: 'Arrival',
+    type: 2,
+    status: 1,
+  });
 });
 
 test('SEARCH opens a result and saves a book with author and cover only after confirmation', async () => {

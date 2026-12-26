@@ -98,6 +98,9 @@ export const fonts = [
   ['victor', 'Victor Mono Italic'],
   ['vt323', 'VT323'],
 ];
+export const defaultTheme = themes.findIndex(([id]) => id === 'mono');
+export const defaultFont = fonts.findIndex(([id]) => id === 'jetbrains');
+
 export const typefaces = {
   vcr: require('../assets/vcr.ttf'),
   plex: require('../assets/Plex.ttf'),
@@ -108,8 +111,8 @@ export const typefaces = {
 };
 export function styleFor(t: number, f: number, w: number, h: number, loaded: boolean) {
   const [theme, , bg, fg, muted, rule, focus, selected, accent, audio, legend, rail, pointer] =
-    themes[t] || themes[0];
-  const fontId = fonts[f]?.[0] || 'vcr';
+    themes[t] || themes[defaultTheme];
+  const fontId = fonts[f]?.[0] || fonts[defaultFont][0];
   const font = loaded ? fontId : 'monospace';
   const scale = Math.max(0.35, Math.min(w / 360, h / 328, 1.52));
   return {

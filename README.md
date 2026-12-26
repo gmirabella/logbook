@@ -99,7 +99,9 @@ From Home or a list, press **T** for the theme or **K** for the font. Then press
 
 For example, press **T → 3**, then **K → 5** for Catppuccin Mocha with Victor Mono Italic. The font applies to the whole app, including menus, shortcuts and notes. Your choices are saved on this device.
 
-New journals start with Day and VCR OSD Mono. To restore both defaults, press **T → 1**, then **K → 1**.
+New journals start with **Monochrome** and **JetBrains Mono**. To restore both defaults, press **T → 5**, then **K → 3**.
+
+Upgrading from 0.1.0 with Day and VCR OSD Mono? That pair switches to the new defaults once. Press **T → 1**, then **K → 1** to keep the previous look. Other combinations stay as you set them.
 
 | Number | **T** · Theme | **K** · Font |
 | --- | --- | --- |
@@ -112,7 +114,7 @@ New journals start with Day and VCR OSD Mono. To restore both defaults, press **
 
 [![The same whale in all six themes](docs/inks.png)](docs/landscapes.png)
 
-[See all 20 new landscapes](docs/landscapes.png)
+[See all 20 landscapes](docs/landscapes.png)
 
 Logbook picks a different scene for Home, Books, Films, TV and Search each time you open the app or return from the background. Each scene stays in place as you switch tabs or revisit a section. Changing the theme recolors the same drawing. Monochrome and Terminal Green also recolor covers.
 
@@ -158,6 +160,6 @@ Your journal is stored locally. Manual entries and saved lists work offline. Onl
 
 [Report a problem on GitHub](https://github.com/gmirabella/logbook/issues/new). Include your device, keyboard app and the keys you pressed. Issues are public. Keep personal notes and CSV files private.
 
-The in-app `/report` form requires a feedback relay. It is disabled in the v0.1.0 APK.
+The in-app `/report` form requires a feedback relay. It is disabled in this APK.
 
 VCR OSD Mono by Riciery Leal. See [font licenses](licenses/) for the other typefaces.

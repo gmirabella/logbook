@@ -1,9 +1,9 @@
-import { plates, firstPanorama } from './plates';
+import { plates } from './plates';
 import { DB, Title, emptyDB, changeStatus, shelfOf, rollPeriods } from './data';
 import { lookup } from './catalog';
 import { readState, writeState, chooseCSV, saveCSV } from './storage';
 import { exportCSV, csvTitles } from './csv';
-import { fonts, themes } from './ui';
+import { defaultFont, defaultTheme, fonts, themes } from './ui';
 
 export type Screen =
   | 'loading'
@@ -37,7 +37,8 @@ export const states = ['In progress', 'Fast lane', 'General', 'Finished', 'Dropp
 export const goalNames = ['Books', 'Films', 'TV seasons'];
 const defaults = () => ({
   db: emptyDB('', false),
-  theme: 0,
+  appearanceVersion: 1,
+  theme: defaultTheme,
   scenes: {
     home: 'The Long Way Home',
     search: 'The Empty Swing',
@@ -45,7 +46,7 @@ const defaults = () => ({
     2: 'Two Seats',
     3: 'First Coffee',
   } as Record<string, string>,
-  font: 0,
+  font: defaultFont,
   last: 0,
   video: 2,
   tabs: [0, 0, 0, 0],
@@ -92,7 +93,7 @@ export class Journal {
   bannerFor(type: number | 'home' = this.shelf) {
     const section = type === 'home' ? 'home' : type < 0 ? 'search' : shelfOf(type);
     const index = plates.findIndex((plate) => plate.name === this.state.scenes[section]);
-    return index < 0 ? firstPanorama : index;
+    return index < 0 ? 0 : index;
   }
   get shelf() {
     return this.search === null ? this.state.last : -1;
@@ -121,12 +122,18 @@ export class Journal {
       if (raw) {
         const value = JSON.parse(raw);
         if (!value?.db?.name || !Array.isArray(value.db.titles)) throw Error('Invalid save');
-        // Include legacy pins in the previous visit so they rotate out on upgrade.
-        const { banners, ...persisted } = value;
-        this.state = { ...defaults(), ...persisted };
-        if (banners) Object.assign(this.state.scenes, banners);
-        if (!themes[this.state.theme]) this.state.theme = 0;
-        if (!fonts[this.state.font]) this.state.font = 0;
+        const { banners, scenes, appearanceVersion, ...persisted } = value;
+        const initial = defaults();
+        this.state = { ...initial, ...persisted, scenes: initial.scenes };
+        for (const section of Object.keys(this.state.scenes)) {
+          const previous = scenes?.[section] ?? banners?.[section];
+          if (previous) this.state.scenes[section] = previous;
+        }
+        // 0.1.0 stored Day + VCR even when the user never opened either picker.
+        // Migrate only that pair once. Choosing it again must survive a restart.
+        const oldDefaults = appearanceVersion == null && value.theme === 0 && value.font === 0;
+        if (oldDefaults || !themes[this.state.theme]) this.state.theme = defaultTheme;
+        if (oldDefaults || !fonts[this.state.font]) this.state.font = defaultFont;
         rollPeriods(this.db);
         this.rotateScenes();
         this.go('library');

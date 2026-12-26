@@ -174,7 +174,7 @@ export function Console() {
       break;
     case 'intro':
       heading = 'LOGBOOK';
-      body = mast(0, compact ? 87 : 113);
+      body = mast(j.bannerFor(0), 76);
       input('Your name', db.name, 12, (value) => {
         if (!value.trim()) return j.notify('Enter your name');
         db.name = value.trim();
@@ -183,7 +183,7 @@ export function Console() {
       break;
     case 'samples': {
       heading = db.name;
-      body = mast(0, 87);
+      body = mast(j.bannerFor(0), 76);
       const start = (sample: boolean) => {
         state.db = emptyDB(db.name, sample);
         j.home();

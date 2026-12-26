@@ -1,12 +1,12 @@
 import { inkMatrix, inks } from '../src/ink';
 import { themes } from '../src/ui';
-import { plates, firstPanorama } from '../src/plates';
+import { plates } from '../src/plates';
 
 test('every panorama has a unique name and a valid landscape crop', () => {
   expect(new Set(plates.map((p) => p.name)).size).toBe(plates.length);
-  expect(plates.slice(firstPanorama)).toHaveLength(20);
-  for (const p of plates.slice(firstPanorama)) {
-    const [top, bottom] = p.band!;
+  expect(plates).toHaveLength(20);
+  for (const p of plates) {
+    const [top, bottom] = p.band;
     expect(top).toBeGreaterThanOrEqual(0);
     expect(bottom).toBeLessThanOrEqual(1024);
     expect(bottom - top).toBeGreaterThan(320);
