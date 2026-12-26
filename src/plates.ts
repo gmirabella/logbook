@@ -22,7 +22,6 @@ const originals = [
 ];
 
 // Each sheet holds three separate panoramas. Bounds omit the seams.
-// The order here is also the keyboard order in /art.
 type Plate = { name: string; image: number; band?: [number, number] };
 const tides = require('../assets/tides.png');
 const woods = require('../assets/woods.png');

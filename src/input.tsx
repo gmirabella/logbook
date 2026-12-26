@@ -243,7 +243,7 @@ export function Editor({
       )}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Submit"
+        accessibilityLabel={onAlt ? 'Use typed title' : 'Submit'}
         onPress={() => onSubmit(value)}
         style={({ pressed }) => ({
           justifyContent: 'center',
@@ -261,7 +261,7 @@ export function Editor({
             fontSize: (ui.fontId === 'vt323' ? 20 : 14) * s,
           }}
         >
-          Enter
+          {onAlt ? 'MANUAL' : 'Enter'}
         </Text>
       </Pressable>
     </View>

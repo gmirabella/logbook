@@ -31,15 +31,20 @@ export type Screen =
   | 'help'
   | 'command'
   | 'searching'
-  | 'matches'
-  | 'art';
+  | 'matches';
 export const shelves = ['Books', 'Audiobooks', 'Films', 'TV series'];
 export const states = ['In progress', 'Fast lane', 'General', 'Finished', 'Dropped'];
 export const goalNames = ['Books', 'Films', 'TV seasons'];
 const defaults = () => ({
   db: emptyDB('', false),
   theme: 0,
-  banners: {} as Record<number, string>,
+  scenes: {
+    home: 'The Long Way Home',
+    search: 'The Empty Swing',
+    0: 'Soundings',
+    2: 'Two Seats',
+    3: 'First Coffee',
+  } as Record<string, string>,
   font: 0,
   last: 0,
   video: 2,
@@ -53,7 +58,6 @@ export class Journal {
   cursor = 0;
   period = 0;
   goal = 0;
-  plate = 0;
   search: string | null = null;
   item!: Title;
   draft!: Title;
@@ -73,26 +77,22 @@ export class Journal {
   get db() {
     return this.state.db;
   }
-  bannerFor(type = this.shelf) {
-    const shelf = shelfOf(type);
-    const saved = type < 0 ? undefined : this.state.banners?.[shelf];
-    const index = plates.findIndex((plate) => plate.name === saved);
-    if (index >= 0) return index;
-    const fallback =
-      type < 0
-        ? 'The Empty Swing'
-        : shelf === 3
-          ? 'First Coffee'
-          : shelf === 2
-            ? 'Two Seats'
-            : 'Soundings';
-    const defaultIndex = plates.findIndex((plate) => plate.name === fallback);
-    return defaultIndex < 0 ? firstPanorama : defaultIndex;
-  }
-  useBanner() {
-    this.state.banners[this.state.last] = plates[this.plate].name;
+  // Draw without replacement, excluding every scene from the previous visit.
+  rotateScenes() {
+    const { scenes } = this.state;
+    const excluded = new Set(Object.values(scenes));
+    const pool = plates.filter((plate) => !excluded.has(plate.name));
+    for (const section of Object.keys(scenes)) {
+      if (!pool.length) break;
+      const [next] = pool.splice(Math.floor(Math.random() * pool.length), 1);
+      scenes[section] = next.name;
+    }
     this.save();
-    this.back();
+  }
+  bannerFor(type: number | 'home' = this.shelf) {
+    const section = type === 'home' ? 'home' : type < 0 ? 'search' : shelfOf(type);
+    const index = plates.findIndex((plate) => plate.name === this.state.scenes[section]);
+    return index < 0 ? firstPanorama : index;
   }
   get shelf() {
     return this.search === null ? this.state.last : -1;
@@ -121,10 +121,14 @@ export class Journal {
       if (raw) {
         const value = JSON.parse(raw);
         if (!value?.db?.name || !Array.isArray(value.db.titles)) throw Error('Invalid save');
-        this.state = { ...defaults(), ...value };
+        // Include legacy pins in the previous visit so they rotate out on upgrade.
+        const { banners, ...persisted } = value;
+        this.state = { ...defaults(), ...persisted };
+        if (banners) Object.assign(this.state.scenes, banners);
         if (!themes[this.state.theme]) this.state.theme = 0;
         if (!fonts[this.state.font]) this.state.font = 0;
         rollPeriods(this.db);
+        this.rotateScenes();
         this.go('library');
       } else this.go('intro');
     } catch {
@@ -179,7 +183,6 @@ export class Journal {
   }
   home() {
     this.search = null;
-    this.plate = Math.floor(Math.random() * plates.length);
     this.go('home', this.state.last >= 2 ? 1 : 0);
   }
   open(n = this.state.last) {
@@ -375,10 +378,6 @@ export class Journal {
       help: 'help',
     };
     switch (cmd.toLowerCase()) {
-      case 'art':
-        this.plate = firstPanorama;
-        this.go('art');
-        return;
       case 'books':
         return this.open(0);
       case 'films':

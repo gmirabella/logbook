@@ -234,14 +234,14 @@ export default function Library({
     : current.status === 0
       ? ['F', 'finish']
       : current.status < 3
-        ? ['I', 'in progress']
+        ? ['I', 'start']
         : ['Enter', 'open'];
   const commands = [
     search ? ['Esc', 'back'] : ['A D', 'tabs'],
     ['W S', 'move'],
     primary,
     ['N', 'new'],
-    ['/', 'menu'],
+    ['/', 'commands'],
   ];
   const keys: Record<string, string> = { 'A D': 'd', 'W S': 's', Esc: 'escape' };
 

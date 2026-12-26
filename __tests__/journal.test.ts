@@ -240,24 +240,51 @@ test('first launch and invalid data route to different screens without overwriti
   fresh.destroy();
 });
 
-test('list defaults use new art while pinned originals survive reloads and theme changes', async () => {
-  const name = (type: number) => plates[journal.bannerFor(type)].name;
-  expect([0, 1, 2, 3, -1].map(name)).toEqual([
-    'Soundings',
-    'Soundings',
-    'Two Seats',
-    'First Coffee',
-    'The Empty Swing',
-  ]);
-  journal.plate = 0;
-  journal.useBanner();
+test('five different scenes stay fixed across tabs and change on every reopening', async () => {
+  const view = (j: Journal) => [
+    j.bannerFor('home'),
+    j.bannerFor(0),
+    j.bannerFor(2),
+    j.bannerFor(3),
+    j.bannerFor(-1),
+  ];
+  const before = view(journal);
+  expect(new Set(before).size).toBe(5);
+  journal.tabTo(1);
+  journal.open(2);
+  journal.home();
+  journal.open(0);
   journal.command('/theme mono');
+  expect(view(journal)).toEqual(before);
+  expect(journal.bannerFor(1)).toBe(journal.bannerFor(0));
   const restored = new Journal();
   await restored.init();
-  expect(plates[restored.bannerFor()].name).toBe('Port of Dawn');
-  expect(restored.bannerFor(1)).toBe(restored.bannerFor(0));
-  expect(plates[restored.bannerFor(2)].name).toBe('Two Seats');
-  expect(plates[restored.bannerFor(-1)].name).toBe('The Empty Swing');
+  expect(restored.state.theme).toBe(4);
+  expect(restored.tab).toBe(1);
+  let previous = before;
+  for (let n = 0; n < 20; n++) {
+    const current = view(restored);
+    expect(new Set(current).size).toBe(5);
+    expect(current.every((id) => plates[id] && !previous.includes(id))).toBe(true);
+    previous = current;
+    restored.rotateScenes();
+  }
+  restored.destroy();
+});
+
+test('older journals rotate their previously fixed picture and retain titles', async () => {
+  journal.command('/add book Dune');
+  journal.commit();
+  const { scenes, ...old } = journal.state;
+  saved = JSON.stringify({ ...old, banners: { 0: 'Port of Dawn' } });
+  const restored = new Journal();
+  await restored.init();
+  expect(restored.db.titles[0].title).toBe('Dune');
+  expect(plates[restored.bannerFor()].name).not.toBe('Port of Dawn');
+  expect(restored.state).not.toHaveProperty('banners');
+  restored.command('/art');
+  expect(restored.screen).toBe('library');
+  expect(restored.message).toMatch(/Unknown command/);
   restored.destroy();
 });
 

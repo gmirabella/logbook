@@ -116,30 +116,35 @@ test('fresh journals use LCD Day and VCR. Only the preview shortcut input suppre
   expect(screen.getByLabelText('Title').props.secureTextEntry).toBeFalsy();
 });
 
-test('keyboard gallery keeps the scene through theme changes and applies it to just one list', async () => {
+test('a visit keeps its scenes through tabs, theme selection and Home, without an art control', async () => {
   await render(<App />);
   await submit('Your name', 'Nova');
-  await key('Enter');
-  await key('z');
-  await key('t');
-  await key('6');
+  await key('2');
+  const first = saved().scenes;
+  for (const k of ['z', 'd', 'c', 'v', 'h', 't', '6']) await key(k);
   expect(saved().theme).toBe(5);
+  expect(saved().scenes).toEqual(first);
   await key('/');
-  await submit('Command', '/art');
-  expect(screen.getByText('Soundings')).toBeTruthy();
-  await key('d');
-  await key('t');
-  expect(saved().theme).toBe(0);
-  expect(screen.getByText('The Empty Swing')).toBeTruthy();
-  await key('Enter');
-  expect(saved().banners).toEqual({ 0: 'The Empty Swing' });
+  expect(screen.queryByText(/\/art/)).toBeNull();
+});
+
+test('film lookup explains search and manual entry, then shows the list choices', async () => {
+  const { lookup } = jest.requireMock('../src/catalog');
+  lookup.mockResolvedValueOnce([{ title: 'Arrival', by: '2016 film', art: 'Q123' }]);
+  await render(<App />);
+  await submit('Your name', 'Nova');
+  await key('2');
   await key('c');
-  await key('/');
-  await submit('Command', '/art');
-  await key('a');
-  expect(screen.getByText('The Hidden Falls')).toBeTruthy();
-  await key('Backspace');
-  expect(saved().banners).toEqual({ 0: 'The Empty Swing' });
+  await key('n');
+  expect(screen.getByText('Type a title to search Wikidata.')).toBeTruthy();
+  expect(screen.getByText('MANUAL')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Title'), 'Arrival');
+  await fireEvent.press(screen.getByLabelText('SEARCH'));
+  expect(await screen.findByText('Pick a title, then choose a list.')).toBeTruthy();
+  await key('Enter');
+  await key('l');
+  await key('Enter');
+  expect(saved().db.titles[0]).toMatchObject({ title: 'Arrival', type: 2, status: 1 });
 });
 
 test('SEARCH opens a result and saves a book with author and cover only after confirmation', async () => {
@@ -150,9 +155,11 @@ test('SEARCH opens a result and saves a book with author and cover only after co
   await key('2');
   await key('z');
   await key('n');
+  expect(screen.getByText('Type a title to search Open Library.')).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText('Title'), 'Piran');
   await fireEvent.press(screen.getByLabelText('SEARCH'));
   expect(await screen.findByText('Susanna Clarke')).toBeTruthy();
+  expect(screen.getByText('Pick a title, then choose Book or Audio.')).toBeTruthy();
   expect(saved().db.titles).toHaveLength(0);
   await key('Enter');
   expect(screen.getByText('Piranesi')).toBeTruthy();

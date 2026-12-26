@@ -21,7 +21,6 @@ import { Journal, goalNames, states, shelves } from './src/journal';
 import { emptyDB, rollPeriods, type Title } from './src/data';
 import Library from './src/Library';
 import { Editor, Keyboard } from './src/input';
-import { plates } from './src/plates';
 import { Banner, Artwork } from './src/Banner';
 import Cover from './src/Cover';
 import Reports from './src/Reports';
@@ -77,12 +76,19 @@ export function Console() {
     const back = BackHandler.addEventListener('hardwareBackPress', () =>
       j.screen === 'report' ? false : j.back(),
     );
+    let wasAway = false;
     const sub = AppState.addEventListener('change', (value) => {
-      if (!j.db.name) return;
+      if (!j.db.name || j.screen === 'samples') return;
       if (value === 'active') {
         rollPeriods(j.db);
+        if (wasAway) j.rotateScenes();
+        wasAway = false;
         j.update();
-      } else j.save();
+      } else {
+        // Android file pickers also put the activity in the background.
+        if (value === 'background') wasAway = !j.busy;
+        j.save();
+      }
     });
     return () => {
       j.update = () => {};
@@ -138,6 +144,7 @@ export function Console() {
     j.item = t;
     j.go('detail');
   };
+  const provider = ['Open Library', 'Open Library', 'Wikidata', 'TVmaze'][j.type];
   const main = screen === 'library' || screen === 'home';
   if (main) {
     Object.assign(actions, {
@@ -188,7 +195,7 @@ export function Console() {
     }
     case 'home':
       heading = 'LOGBOOK';
-      body = mast(j.plate, compact ? 55 : 78);
+      body = mast(j.bannerFor('home'), compact ? 55 : 78);
       option('Z', 'Books', actions.z);
       option('X', 'Films & TV', actions.x);
       option('B', 'Import / Export', () => j.panel('transfer'));
@@ -196,7 +203,7 @@ export function Console() {
         ['N', 'New'],
         ['R', 'Find'],
         ['P', 'Profile'],
-        ['/', 'Menu'],
+        ['/', 'Commands'],
         ['?', 'Keys'],
       ];
       break;
@@ -239,6 +246,7 @@ export function Console() {
       input('Title, author or note', j.search || '', 100, (v) => {
         if (v.trim()) j.command('find ' + v);
       });
+      hints = [['Enter', 'Find in Logbook']];
       break;
     case 'new':
       heading = 'New ' + ['book', 'audiobook', 'film', 'TV series'][j.type];
@@ -246,15 +254,23 @@ export function Console() {
       input('Title', j.term, 120, (v) => j.configure(v), {
         onAlt: (v) => void j.catalog(v),
       });
-      description = 'Tab to search · Enter for manual entry';
+      description = 'Type a title to search ' + provider + '.';
+      hints = [
+        ['Tab', 'Search online'],
+        ['Enter', 'Use typed title'],
+      ];
       break;
     case 'searching':
       heading = 'Searching…';
       hints = [['Esc', 'Back']];
       break;
     case 'matches': {
-      heading = ['Open Library', 'Open Library', 'Wikidata', 'TVmaze'][j.type];
-      if (!j.matches.length) description = 'No results';
+      heading = provider;
+      description = !j.matches.length
+        ? 'No results'
+        : j.type < 2
+          ? 'Pick a title, then choose Book or Audio.'
+          : 'Pick a title, then choose a list.';
       j.matches.forEach((r) =>
         option('', r.title, () => j.configure(r.title, r.by, r.art), { sub: r.by }),
       );
@@ -270,6 +286,7 @@ export function Console() {
         );
       hints = [
         ['W S', 'Move'],
+        ['R', 'Edit'],
         ['M', 'Manual'],
         ['Enter', 'Choose'],
       ];
@@ -336,7 +353,7 @@ export function Console() {
       ];
       if (!j.editing) {
         actions.i = () => j.commit(true);
-        hints.splice(1, 0, ['I', 'In progress']);
+        hints.splice(1, 0, ['I', 'Start now']);
       }
       break;
     }
@@ -382,7 +399,7 @@ export function Console() {
         if (tv && t.status === 3) option('E', 'Next season', next);
         option('U', 'Reopen', () => j.status(t, t.previousStatus ?? 0));
       } else {
-        if (t.status !== 0) option('I', 'In progress', () => j.status(t, 0));
+        if (t.status !== 0) option('I', 'Start now', () => j.status(t, 0));
         if (tv && t.status === 0) {
           option('E', 'Next episode', next);
           option('B', 'Bookmark', () => j.go('bookmark'));
@@ -427,6 +444,7 @@ export function Console() {
         },
         { multiline: true },
       );
+      hints = [['Enter', 'Save note']];
       break;
     case 'read': {
       heading = 'Note';
@@ -573,39 +591,14 @@ export function Console() {
     case 'command':
       heading = 'Commands';
       description =
-        '/add    /find    /profile    /art\n/import    /export    /report\n/theme    /font    /help';
+        '/add    /find    /profile    /home\n/import    /export    /report\n/theme    /font    /help';
       input('Command', '/', 150, (v) => j.command(v));
-      break;
-    case 'art':
-      heading = plates[j.plate].name;
-      body = <View style={{ flex: 1, justifyContent: 'center' }}>{mast(j.plate, 126)}</View>;
-      actions.t = () => {
-        state.theme = (state.theme + 1) % themes.length;
-        j.save();
-        j.update();
-      };
-      actions.a = () => {
-        j.plate = (j.plate + plates.length - 1) % plates.length;
-        j.update();
-      };
-      actions.d = () => {
-        j.plate = (j.plate + 1) % plates.length;
-        j.update();
-      };
-      hints = [
-        ['Esc', 'Back'],
-        ['A D', 'Scene'],
-        ['T', 'Theme'],
-      ];
-      if (j.parent === 'library' && j.shelf >= 0) {
-        actions.enter = () => j.useBanner();
-        hints.push(['Enter', 'Use']);
-      } else actions.enter = actions.d;
+      hints = [['Enter', 'Run command']];
       break;
     case 'help':
       heading = 'Keys';
       description =
-        'W S   Move       A D   Tabs\nN     New        I     In progress\nF     Finish     X     Drop in details\nZ     Books      C V   Films / TV\nT     Theme      K     Font\n/     Commands   P     Profile';
+        'W S   Up/down    A D   Tabs\nZ Books   C Films   V TV   H Home\nN     New title  R     Find saved\nI     Start now  F     Finish\nEnter Details    X     Drop in details\nT     Theme      K     Font\n/     Commands   P     Goals';
       actions.enter = () => j.back();
       hints = [
         ['Esc', 'Back'],
@@ -770,7 +763,7 @@ export function Console() {
         </View>
       )}
       {menu}
-      {!field && !rows.length && screen !== 'art' && <View style={{ flex: 1 }} />}
+      {!field && !rows.length && <View style={{ flex: 1 }} />}
       {screen === 'home' && (
         <View
           style={{
@@ -796,12 +789,18 @@ export function Console() {
           backgroundColor: ui.rail,
         }}
       >
-        {field ? (
-          <Text {...line} style={{ ...text(12, ui.legend), alignSelf: 'center' }}>
-            {screen === 'note' ? 'Enter   Save note' : 'Enter   Confirm'}
-          </Text>
-        ) : (
-          hints.map((v) => hintButton(v, true))
+        {hints.map(([key, label]) =>
+          field ? (
+            <Text
+              key={key}
+              {...line}
+              style={{ ...text(12, ui.legend), alignSelf: 'center', flexShrink: 1 }}
+            >
+              <Text style={{ textDecorationLine: 'underline' }}>{key}</Text> {label}
+            </Text>
+          ) : (
+            hintButton([key, label], true)
+          ),
         )}
       </View>
     </View>
