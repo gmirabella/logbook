@@ -11,6 +11,12 @@
         "backgroundColor": "#171714"
       }
     },
-    "icon": "./assets/icon.png"
+    "icon": "./assets/icon.png",
+    "extra": {
+      "eas": {
+        "projectId": "df7d4cc8-5fec-4435-a4fc-c6a08dd7b08e"
+      }
+    },
+    "owner": "grza89"
   }
 }
