@@ -13,6 +13,9 @@ export type Screen =
   | 'home'
   | 'library'
   | 'new'
+  | 'credit'
+  | 'editTitle'
+  | 'editCredit'
   | 'config'
   | 'profile'
   | 'target'
@@ -64,6 +67,7 @@ export class Journal {
   draft!: Title;
   editing = false;
   term = '';
+  manualBy?: string;
   type = 0;
   matches: Awaited<ReturnType<typeof lookup>> = [];
   incoming: Title[] = [];
@@ -146,7 +150,9 @@ export class Journal {
     clearTimeout(this.persistTimer);
     this.persistTimer = undefined;
     if (this.db.name)
-      void writeState(JSON.stringify(this.state)).catch(() => this.notify('Could not save locally'));
+      void writeState(JSON.stringify(this.state)).catch(() =>
+        this.notify('Could not save locally'),
+      );
   }
   position() {
     clearTimeout(this.persistTimer);
@@ -251,8 +257,17 @@ export class Journal {
       case 'detail':
         this.go('library');
         break;
+      case 'editTitle':
+        this.go('detail');
+        break;
+      case 'editCredit':
+        this.go('editTitle');
+        break;
+      case 'credit':
+        this.go('new');
+        break;
       case 'config':
-        this.go(this.editing ? 'detail' : 'new');
+        this.go(this.editing ? 'detail' : this.manualBy !== undefined ? 'credit' : 'new');
         break;
       case 'matches':
       case 'searching':
@@ -273,23 +288,69 @@ export class Journal {
   add(type = this.shelf < 0 ? 0 : this.shelf, title = '') {
     this.type = type;
     this.term = title;
+    this.manualBy = undefined;
     this.panel('new');
-    if (title) this.configure(title);
+    if (title) this.manual(title);
+  }
+  manual(title: string) {
+    const name = title.trim();
+    if (!name) return this.notify('Enter a title');
+    if (name !== this.term) this.manualBy = undefined;
+    this.term = name;
+    this.go('credit');
+  }
+  private duplicate(type: number, title: string, by: string, except?: Title) {
+    const normalize = (v: string) => v.trim().normalize('NFC').replace(/\s+/g, ' ').toLowerCase();
+    const name = normalize(title),
+      credit = normalize(by);
+    return this.db.titles.find(
+      (t) =>
+        t !== except &&
+        shelfOf(t.type) === shelfOf(type) &&
+        normalize(t.title) === name &&
+        (!credit || normalize(t.by) === credit),
+    );
+  }
+  editTitle() {
+    this.draft = { ...this.item };
+    this.go('editTitle');
+  }
+  reviewTitle(value: string, split = false) {
+    let title = value.trim();
+    if (split) {
+      const comma = title.lastIndexOf(',');
+      const by = title.slice(comma + 1).trim();
+      if (comma < 1 || !by || !title.slice(0, comma).trim()) return this.notify('Use Title, Name');
+      this.draft.by = by;
+      title = title.slice(0, comma).trim();
+    }
+    if (!title) return this.notify('Enter a title');
+    this.draft.title = title;
+    this.go('editCredit');
+  }
+  saveTitle(value: string) {
+    const title = this.draft.title,
+      by = value.trim();
+    if (
+      (title !== this.item.title || by !== this.item.by) &&
+      this.duplicate(this.item.type, title, by, this.item)
+    )
+      return this.notify('Already saved');
+    this.item.title = title;
+    this.item.by = by;
+    this.select(this.item, true);
   }
   configure(title: string, by = '', art?: Title['art']) {
     const name = title.trim();
     if (!name) return this.notify('Enter a title');
-    const found = this.db.titles.find(
-      (t) =>
-        shelfOf(t.type) === shelfOf(this.type) &&
-        t.title.toLowerCase() === name.toLowerCase() &&
-        (!by || t.by === by),
-    );
+    by = by.trim();
+    const found = this.duplicate(this.type, name, by);
     if (found) {
       this.select(found);
       return this.notify('Already saved');
     }
     this.term = name;
+    this.manualBy = this.screen === 'credit' ? by : undefined;
     this.editing = false;
     this.draft = {
       id: this.db.titles.reduce((id, t) => Math.max(id, t.id + 1), 0),

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Logbook",
     "slug": "logbook",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.gmirabella.logbook",

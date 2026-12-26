@@ -76,6 +76,7 @@ test('new audio entry waits for consent, then I starts, F finishes and U reopens
 
 test('dropping from General and reopening restores the original shelf without goal credit', () => {
   journal.command('/add film Quiet Water');
+  journal.configure(journal.term);
   journal.commit();
   const t = journal.item;
   journal.status(t, 4);
@@ -91,6 +92,7 @@ test('dropping from General and reopening restores the original shelf without go
 
 test('TV completions are per season, and reopening touches only the selected season', () => {
   journal.command('/add tv North');
+  journal.configure(journal.term);
   journal.commit(true);
   const t = journal.item;
   t.episode = 8;
@@ -139,6 +141,7 @@ test('rollover keeps yearly credit until January and preserves disabled targets'
 
 test('import previews unique records, deduplicates on the shelf, and allows cancellation', async () => {
   journal.command('/add audio Sea');
+  journal.configure(journal.term);
   journal.commit();
   const csv =
     '\uFEFFsep=;\r\nTitle;Author;Type;Binding;Exclusive Shelf;My Review;ISBN13\r\n' +
@@ -164,6 +167,7 @@ test('import previews unique records, deduplicates on the shelf, and allows canc
 
 test('CSV export protects formulas and round-trips dates, notes, artwork and bookmarks', async () => {
   journal.command('/add tv North');
+  journal.configure(journal.term);
   journal.commit(true);
   Object.assign(journal.item, {
     season: 3,
@@ -172,6 +176,7 @@ test('CSV export protects formulas and round-trips dates, notes, artwork and boo
     note: '=1+2\n"quoted", é',
   });
   journal.command('/add film West');
+  journal.configure(journal.term);
   journal.draft.art = 'Q123';
   journal.commit();
   jest.mocked(saveCSV).mockResolvedValue(true);
@@ -195,6 +200,7 @@ test('CSV export protects formulas and round-trips dates, notes, artwork and boo
 
 test('commands switch shelves, filter titles and return without exposing unfinished notes', () => {
   journal.command('/add book Bright Water');
+  journal.configure(journal.term);
   journal.commit(true);
   journal.item.note = 'secret';
   journal.command('/films');
@@ -220,6 +226,7 @@ test('a fresh journal restores theme, font, selected title and last shelf', asyn
   journal.command('/font JetBrains Mono');
   for (const title of ['East', 'West']) {
     journal.command('/add film ' + title);
+    journal.configure(journal.term);
     journal.commit();
   }
   journal.choose(1);
@@ -247,6 +254,7 @@ test('first launch and invalid data route to different screens without overwriti
 
 test('the 0.1.0 default pair changes once, preserving the journal and later choices', async () => {
   journal.command('/add book Dune');
+  journal.configure(journal.term);
   journal.commit();
   const { appearanceVersion, ...legacy } = journal.state;
   saved = JSON.stringify({
@@ -318,6 +326,7 @@ test('five different scenes stay fixed across tabs and change on every reopening
 
 test('older journals rotate their previously fixed picture and retain titles', async () => {
   journal.command('/add book Dune');
+  journal.configure(journal.term);
   journal.commit();
   const { scenes, ...old } = journal.state;
   saved = JSON.stringify({ ...old, banners: { 0: 'Port of Dawn' } });
@@ -358,4 +367,54 @@ test('one search per keypress, cancelled requests cannot replace a later result'
   } finally {
     spy.mockRestore();
   }
+});
+
+test('manual titles can share a name with different authors, edits preserve notes and statistics', () => {
+  for (const by of ['Ada', 'Bob']) {
+    journal.add(0);
+    journal.manual('River');
+    journal.configure(journal.term, by);
+    journal.commit(true);
+  }
+  expect(journal.db.titles).toHaveLength(2);
+  const t = journal.item;
+  journal.status(t, 3);
+  t.note = 'Keep this.';
+  const before = { ...t },
+    counts = JSON.stringify(journal.db.counts);
+  journal.editTitle();
+  journal.reviewTitle('River');
+  journal.saveTitle(' ADA ');
+  expect(journal.message).toBe('Already saved');
+  expect(t).toEqual(before);
+  journal.back();
+  journal.reviewTitle('River, revised');
+  journal.saveTitle('Ben');
+  expect(t).toEqual({ ...before, title: 'River, revised', by: 'Ben' });
+  expect(JSON.stringify(journal.db.counts)).toBe(counts);
+  expect(csvTitles(exportCSV(journal.db), emptyDB('', false)).added[0]).toMatchObject({
+    title: 'River, revised',
+    by: 'Ben',
+    note: 'Keep this.',
+    status: 3,
+  });
+});
+
+test('back from manual configuration restores fields and cancelling an edit leaves the record intact', () => {
+  journal.add(0);
+  journal.manual('River, North');
+  journal.configure(journal.term, 'J. Doe');
+  journal.back();
+  expect([journal.screen, journal.manualBy]).toEqual(['credit', 'J. Doe']);
+  journal.back();
+  expect([journal.screen, journal.term]).toEqual(['new', 'River, North']);
+  journal.manual(journal.term);
+  journal.configure(journal.term);
+  journal.commit();
+  journal.editTitle();
+  journal.reviewTitle('River, North', true);
+  journal.back();
+  journal.back();
+  expect(journal.screen).toBe('detail');
+  expect(journal.item).toMatchObject({ title: 'River, North', by: '' });
 });

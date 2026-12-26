@@ -72,6 +72,7 @@ test('logs an audiobook, saves a note and changes the theme and font using the k
   await key('n');
   const title = 'The Lighthouse Keeper';
   await submit('Title', title);
+  await submit('Author', 'A. Writer');
   await key('a');
   await key('i');
   expect(screen.getByText(title)).toBeTruthy();
@@ -183,7 +184,7 @@ test('SEARCH opens a result and saves a book with author and cover only after co
   expect(screen.getByText('Pick a title, then choose Book or Audio.')).toBeTruthy();
   expect(saved().db.titles).toHaveLength(0);
   await key('Enter');
-  expect(screen.getByText('Piranesi')).toBeTruthy();
+  expect(screen.getByText(/Piranesi.*Susanna Clarke/s)).toBeTruthy();
   expect(saved().db.titles).toHaveLength(0);
   await key('i');
   expect(saved().db.titles[0]).toMatchObject({
@@ -211,6 +212,84 @@ test('Tab search can be edited after zero matches and still permits manual entry
   expect(await screen.findByText('Search unavailable')).toBeTruthy();
   expect(screen.getByDisplayValue('Missing')).toBeTruthy();
   await submit('Title', 'Still offline');
+  await submit('Author', '');
   await key('Enter');
   expect(saved().db.titles[0].title).toBe('Still offline');
+});
+
+test('manual book keeps commas in the title, shows the author on a separate line and finds it', async () => {
+  await render(<App />);
+  await submit('Your name', 'Nova');
+  await key('2');
+  await key('z');
+  await key('n');
+  await fireEvent.changeText(screen.getByLabelText('Title'), '  One, Two  ');
+  await fireEvent.press(screen.getByLabelText('Use typed title'));
+  expect(screen.getByDisplayValue('')).toBeTruthy();
+  await submit('Author', '  A. Writer  ');
+  expect(saved().db.titles).toHaveLength(0);
+  await key('i');
+  expect(screen.getByText('One, Two')).toBeTruthy();
+  expect(screen.getByText('A. Writer')).toBeTruthy();
+  expect(saved().db.titles[0]).toMatchObject({ title: 'One, Two', by: 'A. Writer', status: 0 });
+  await key('r');
+  await submit('Title, author or note', 'writer');
+  expect(screen.getByText('One, Two')).toBeTruthy();
+});
+
+test('split is opt-in and only saves the corrected fields on confirmation', async () => {
+  await render(<App />);
+  await submit('Your name', 'Nova');
+  await key('2');
+  await key('n');
+  await submit('Title', 'One, Two, A. Writer');
+  await submit('Author', '');
+  await key('i');
+  const before = saved().db.titles[0];
+  await key('Enter');
+  await key('t');
+  await fireEvent.press(screen.getByLabelText('SPLIT'));
+  expect(screen.getByText('One, Two')).toBeTruthy();
+  expect(screen.getByDisplayValue('A. Writer')).toBeTruthy();
+  expect(saved().db.titles[0]).toEqual(before);
+  await fireEvent.press(screen.getByLabelText('Submit'));
+  expect(saved().db.titles).toEqual([{ ...before, title: 'One, Two', by: 'A. Writer' }]);
+  await key('Backspace');
+  expect(screen.getByText('A. Writer')).toBeTruthy();
+});
+
+test.each([
+  ['c', 'Director'],
+  ['v', 'Creator'],
+])('M after search asks for a separate %s credit', async (section, label) => {
+  const { lookup } = jest.requireMock('../src/catalog');
+  lookup.mockResolvedValueOnce([]);
+  await render(<App />);
+  await submit('Your name', 'Nova');
+  await key('2');
+  await key(section);
+  await key('n');
+  await fireEvent.changeText(screen.getByLabelText('Title'), 'Lighthouse');
+  await fireEvent.press(screen.getByLabelText('SEARCH'));
+  await screen.findByText('No results');
+  await key('m');
+  await submit(label, 'Lee North');
+  await key('Enter');
+  expect(saved().db.titles[0]).toMatchObject({ title: 'Lighthouse', by: 'Lee North' });
+});
+
+test('slash command asks for the author before starting audio', async () => {
+  await render(<App />);
+  await submit('Your name', 'Nova');
+  await key('2');
+  await key('/');
+  await submit('Command', '/add audio Dune');
+  await submit('Author', 'Frank Herbert');
+  await key('i');
+  expect(saved().db.titles[0]).toMatchObject({
+    type: 1,
+    title: 'Dune',
+    by: 'Frank Herbert',
+    status: 0,
+  });
 });

@@ -139,6 +139,7 @@ type EditorProps = {
   maxLength: number;
   numberOnly?: boolean;
   onAlt?: (value: string) => void;
+  altLabel?: string;
 };
 
 export function Editor({
@@ -150,6 +151,7 @@ export function Editor({
   maxLength,
   numberOnly,
   onAlt,
+  altLabel = 'SEARCH',
 }: EditorProps) {
   const [value, setValue] = useState(initial);
   const s = ui.scale;
@@ -217,7 +219,7 @@ export function Editor({
       {onAlt && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="SEARCH"
+          accessibilityLabel={altLabel}
           onPress={() => onAlt(value)}
           style={({ pressed }) => ({
             justifyContent: 'center',
@@ -237,13 +239,13 @@ export function Editor({
               fontSize: (ui.fontId === 'vt323' ? 19 : 13) * s,
             }}
           >
-            SEARCH
+            {altLabel}
           </Text>
         </Pressable>
       )}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={onAlt ? 'Use typed title' : 'Submit'}
+        accessibilityLabel={onAlt && altLabel === 'SEARCH' ? 'Use typed title' : 'Submit'}
         onPress={() => onSubmit(value)}
         style={({ pressed }) => ({
           justifyContent: 'center',
@@ -261,7 +263,7 @@ export function Editor({
             fontSize: (ui.fontId === 'vt323' ? 20 : 14) * s,
           }}
         >
-          {onAlt ? 'MANUAL' : 'Enter'}
+          {onAlt && altLabel === 'SEARCH' ? 'MANUAL' : 'Enter'}
         </Text>
       </Pressable>
     </View>

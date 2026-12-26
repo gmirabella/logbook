@@ -1,6 +1,6 @@
 {
   "name": "logbook",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A keyboard-first reading and viewing journal for compact Android phones",
   "main": "index.ts",
   "scripts": {

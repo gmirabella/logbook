@@ -25,12 +25,18 @@ Press one key at a time. **Z → N** means press **Z**, then **N**. Lowercase wo
 | Film | **C → N** | Wikidata |
 | TV series | **V → N** | TVmaze |
 
-1. **Type the title.** Press **Tab** or tap **SEARCH** to look it up online. To use your own spelling or work offline, press **Enter** or tap **MANUAL** and skip to step 3.
-2. **Choose a match.** Use **W** and **S** to highlight a result, then **Enter** to choose it. Nothing is saved yet. Press **R** to change your search or **M** to use the title you typed.
+1. **Type only the title.** Press **Tab** or tap **SEARCH** to look it up online. Press **Enter** or tap **MANUAL** to enter it yourself.
+2. **Add the second line.**
+   - **Online** · Use **W** and **S** to highlight a result, then **Enter** to choose it. The second line comes from the result. Press **R** to change your search or **M** to switch to manual entry.
+   - **Manual** · Enter the author for books and audiobooks, the director for films or the creator for TV. Press **Enter** to continue. You can leave this field empty.
 3. **Choose the format for books.** Press **B** for a printed book or ebook, **A** for an audiobook. Both share the Books list and count toward the same goal. Films and TV skip this step.
 4. **Decide when to start.** Press **I** to save and start now. To save for later, press **L → Enter** for your Fast lane shortlist or **G → Enter** for General.
 
 **Example** · To start listening to *Dune* now, press **Z → N**, type `Dune`, press **Tab**, highlight Frank Herbert’s book and press **Enter → A → I**.
+
+**Fix a saved title** · Open it with **Enter**, then press **T**. Edit the title, press **Enter**, edit the second line and press **Enter** to save. Your notes, dates and progress stay in place.
+
+If you saved `Dune, Frank Herbert` with an empty author field, press **Tab** or tap **SPLIT** on the edit screen. Check both fields before pressing **Enter** to save. This splits at the last comma only when you ask for it.
 
 **Already saved it?** Press **R** from Home or a list. Type part of a title, author or note and press **Enter**. This searches your own journal across Books, Films and TV. Use **N** for an online lookup.
 
@@ -64,6 +70,7 @@ You can also tap the controls or swipe through lists. Some Android keyboards han
 | --- | --- | --- |
 | Fast lane or General | **I** | Start now |
 | Any unfinished title | **F** | Finish a book, film or the current TV season |
+| Details of any title | **T** | Edit the title and its second line |
 | Details of a queued title | **M** | Move between Fast lane and General, then **Enter** to save |
 | Details of an unfinished title | **X** | Drop it |
 | Finished or dropped details | **Enter** on the note | Write or read a note. Press **Enter** again to save or edit |
@@ -85,8 +92,8 @@ Press **/** once. The slash is already in the field. Type the rest of the comman
 
 | Example | What happens |
 | --- | --- |
-| `/add audio Dune` | Opens the save options with Audio selected. Press **I** to start |
-| `/add film Arrival` | Opens the save options with the title you typed |
+| `/add audio Dune` | Asks for the author. Press **Enter** to continue, then **I** to start listening |
+| `/add film Arrival` | Asks for the director. Press **Enter** to continue |
 | `/find Dune` | Finds matches in your journal |
 | `/books` · `/films` · `/tv` · `/home` | Opens that section |
 | `/profile` · `/help` | Opens goals or the key guide |

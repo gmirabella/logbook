@@ -251,15 +251,44 @@ export function Console() {
     case 'new':
       heading = 'New ' + ['book', 'audiobook', 'film', 'TV series'][j.type];
       body = mast(j.bannerFor(j.type), 72);
-      input('Title', j.term, 120, (v) => j.configure(v), {
+      input('Title', j.term, 120, (v) => j.manual(v), {
         onAlt: (v) => void j.catalog(v),
       });
       description = 'Type a title to search ' + provider + '.';
       hints = [
         ['Tab', 'Search online'],
-        ['Enter', 'Use typed title'],
+        ['Enter', 'Manual'],
       ];
       break;
+    case 'editTitle': {
+      const { title, by } = j.draft;
+      const split = !by && title.includes(',');
+      heading = 'Edit title';
+      input(
+        'Title',
+        title,
+        Math.max(120, title.length),
+        (value) => j.reviewTitle(value),
+        split ? { altLabel: 'SPLIT', onAlt: (value) => j.reviewTitle(value, true) } : {},
+      );
+      hints = [['Enter', 'Next']];
+      if (split) hints.unshift(['Tab', 'Split at last comma']);
+      break;
+    }
+    case 'credit':
+    case 'editCredit': {
+      const editing = screen === 'editCredit';
+      const type = editing ? j.item.type : j.type;
+      const label = type < 2 ? 'Author' : type === 2 ? 'Director' : 'Creator';
+      const by = editing ? j.draft.by : (j.manualBy ?? '');
+      heading = label + ' (optional)';
+      description = editing ? j.draft.title : j.term;
+      input(label, by, Math.max(120, by.length), (value) =>
+        editing ? j.saveTitle(value) : j.configure(j.term, value),
+      );
+      hints = [['Enter', editing ? 'Save changes' : 'Continue']];
+      break;
+    }
     case 'searching':
       heading = 'Searching…';
       hints = [['Esc', 'Back']];
@@ -274,11 +303,13 @@ export function Console() {
       j.matches.forEach((r) =>
         option('', r.title, () => j.configure(r.title, r.by, r.art), { sub: r.by }),
       );
-      option('M', 'Use typed title', () => j.configure(j.term));
+      option('M', 'Use typed title', () => j.manual(j.term));
       option('R', 'Edit search', () => j.go('new'));
       if (j.type === 3)
         body = (
-          <Pressable onPress={() => void Linking.openURL('https://www.tvmaze.com/').catch(() => {})}>
+          <Pressable
+            onPress={() => void Linking.openURL('https://www.tvmaze.com/').catch(() => {})}
+          >
             <Text {...line} style={text(12, accent)}>
               TVmaze · CC BY-SA
             </Text>
@@ -295,7 +326,7 @@ export function Console() {
     case 'config': {
       const t = j.draft;
       heading = j.editing ? 'Move' : shelves[t.type];
-      description = t.title;
+      description = [t.title, t.by].filter(Boolean).join('\n');
       const set = (key: 'type' | 'status', value: number) => () => {
         t[key] = value;
         j.update();
@@ -413,6 +444,11 @@ export function Console() {
             j.go('config');
           });
       }
+      option(
+        'T',
+        t.type < 2 ? 'Edit title & author' : tv ? 'Edit title & creator' : 'Edit title & director',
+        () => j.editTitle(),
+      );
       break;
     }
     case 'bookmark': {
@@ -662,7 +698,12 @@ export function Console() {
         {heading}
       </Text>
       {brand && (
-        <Artwork theme={ui.theme} source={require('./assets/icon.png')} width={32 * s} height={32 * s} />
+        <Artwork
+          theme={ui.theme}
+          source={require('./assets/icon.png')}
+          width={32 * s}
+          height={32 * s}
+        />
       )}
     </View>
   );
@@ -820,10 +861,18 @@ export function Console() {
     >
       <StatusBar style={ui.light ? 'dark' : 'light'} />
       <View
-        style={{ width: s * ui.width, height: s * ui.height, backgroundColor: bg, overflow: 'hidden' }}
+        style={{
+          width: s * ui.width,
+          height: s * ui.height,
+          backgroundColor: bg,
+          overflow: 'hidden',
+        }}
       >
         {(loaded || fontError) && (mainScreen || form)}
-        <Keyboard enabled={!field && screen !== 'report' && screen !== 'loading'} onKey={dispatch} />
+        <Keyboard
+          enabled={!field && screen !== 'report' && screen !== 'loading'}
+          onKey={dispatch}
+        />
         {j.event && <Effect key={j.event.id} kind={j.event.kind} ui={ui} />}
         {!!j.message && (
           <View
