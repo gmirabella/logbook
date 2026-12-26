@@ -31,7 +31,7 @@ Enter your name, then choose **Sample** to explore a populated library or **Empt
 ## Log your first audiobook
 
 1. Press **Z** for Books, then **N** for a new title.
-2. Type the title. Press **Enter** to save it as written or choose **Catalog** to look it up online.
+2. Type the title. Tap **SEARCH** or press **Tab** to look it up online, then choose a result. For manual entry, press **Enter** in the title field.
 3. Press **A** for Audio or **B** for Book. Start it with **I** or pick **L** for Fast lane or **G** for General and press **Enter** to save. **Fast lane** is your shortlist and **General** holds the rest.
 4. When you finish, press **F**. You can leave a note then, or when you drop a title.
 
@@ -65,7 +65,7 @@ Hardware testing is ongoing. Some Android keyboards may still show word suggesti
 
 ## Make it yours
 
-New journals open with VCR OSD Mono on a white Day background. Your choices are saved on this device. Press **T** or **K**, then the number of your choice. The font applies throughout the app, including menus and notes.
+New journals open with VCR OSD Mono on the yellow-green Day background. For black text on pure white, press **T** then **5**. Your choices are saved on this device. Press **T** or **K**, then the number of your choice. The font applies throughout the app, including menus and notes.
 
 | Number | **T** · Theme | **K** · Font |
 | --- | --- | --- |
@@ -79,6 +79,8 @@ New journals open with VCR OSD Mono on a white Day background. Your choices are 
 [![The same whale in all six themes](docs/inks.png)](docs/landscapes.png)
 
 [See all 20 new landscapes](docs/landscapes.png)
+
+Books opens on the whale, Films on a cinema and TV on a snowy diner. Search shows the empty swing.
 
 Type `/art` from Books, Films or TV to choose a landscape for that list. The gallery opens on the whale. Press **D** once for the empty swing.
 

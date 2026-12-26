@@ -95,7 +95,7 @@ test('logs an audiobook, saves a note and changes the theme and font using the k
   expect(screen.getByText(title)).toBeTruthy();
 });
 
-test('fresh journals use white Day and VCR. Only the preview shortcut input suppresses text suggestions', async () => {
+test('fresh journals use LCD Day and VCR. Only the preview shortcut input suppresses text suggestions', async () => {
   await render(<App />);
   const editor = await screen.findByLabelText('Your name');
   expect(editor.props.secureTextEntry).toBeFalsy();
@@ -111,7 +111,7 @@ test('fresh journals use white Day and VCR. Only the preview shortcut input supp
   await key('Enter');
   expect(saved().db.titles).toHaveLength(0);
   expect(saved()).toMatchObject({ theme: 0, font: 0 });
-  expect(styleFor(0, 0, 360, 368, true)).toMatchObject({ theme: 'day', font: 'vcr', bg: '#ffffff' });
+  expect(styleFor(0, 0, 360, 368, true)).toMatchObject({ theme: 'day', font: 'vcr', bg: '#bacd81' });
   await key('n');
   expect(screen.getByLabelText('Title').props.secureTextEntry).toBeFalsy();
 });
@@ -140,4 +140,49 @@ test('keyboard gallery keeps the scene through theme changes and applies it to j
   expect(screen.getByText('The Hidden Falls')).toBeTruthy();
   await key('Backspace');
   expect(saved().banners).toEqual({ 0: 'The Empty Swing' });
+});
+
+test('SEARCH opens a result and saves a book with author and cover only after confirmation', async () => {
+  const { lookup } = jest.requireMock('../src/catalog');
+  lookup.mockResolvedValueOnce([{ title: 'Piranesi', by: 'Susanna Clarke', art: 1234 }]);
+  await render(<App />);
+  await submit('Your name', 'Nova');
+  await key('2');
+  await key('z');
+  await key('n');
+  await fireEvent.changeText(screen.getByLabelText('Title'), 'Piran');
+  await fireEvent.press(screen.getByLabelText('SEARCH'));
+  expect(await screen.findByText('Susanna Clarke')).toBeTruthy();
+  expect(saved().db.titles).toHaveLength(0);
+  await key('Enter');
+  expect(screen.getByText('Piranesi')).toBeTruthy();
+  expect(saved().db.titles).toHaveLength(0);
+  await key('i');
+  expect(saved().db.titles[0]).toMatchObject({
+    title: 'Piranesi',
+    by: 'Susanna Clarke',
+    art: 1234,
+    type: 0,
+    status: 0,
+  });
+});
+test('Tab search can be edited after zero matches and still permits manual entry offline', async () => {
+  const { lookup } = jest.requireMock('../src/catalog');
+  lookup.mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('offline'));
+  await render(<App />);
+  await submit('Your name', 'Nova');
+  await key('2');
+  await key('n');
+  const field = screen.getByLabelText('Title');
+  await fireEvent.changeText(field, 'Missing');
+  await fireEvent(field, 'keyPress', { nativeEvent: { key: 'Tab' } });
+  expect(await screen.findByText('No results')).toBeTruthy();
+  await key('r');
+  expect(screen.getByDisplayValue('Missing')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('SEARCH'));
+  expect(await screen.findByText('Search unavailable')).toBeTruthy();
+  expect(screen.getByDisplayValue('Missing')).toBeTruthy();
+  await submit('Title', 'Still offline');
+  await key('Enter');
+  expect(saved().db.titles[0].title).toBe('Still offline');
 });

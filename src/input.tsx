@@ -35,15 +35,19 @@ function KeyProxy({ onKey }: Pick<KeyboardProps, 'onKey'>) {
 
   // Some physical keyboard IMEs open a candidates-only strip even when
   // showSoftInputOnFocus is false. Do not blur the proxy or affect editors.
-  function hideSuggestions() {
-    if (input.current?.isFocused()) {
-      void KeyboardController.dismiss({ keepFocus: true });
+  async function hideSuggestions() {
+    if (!input.current?.isFocused?.() || !KeyboardController.isVisible()) return;
+    try {
+      await KeyboardController.dismiss({ keepFocus: true });
+    } catch {
+      // The IME may already be detached when leaving a search field.
+      // Keep navigation working with showSoftInputOnFocus disabled.
     }
   }
 
   function focus() {
     requestAnimationFrame(() => {
-      if (AppState.currentState === 'active' && !input.current?.isFocused()) {
+      if (AppState.currentState === 'active' && !input.current?.isFocused?.()) {
         input.current?.focus();
       }
     });
@@ -66,7 +70,7 @@ function KeyProxy({ onKey }: Pick<KeyboardProps, 'onKey'>) {
   // Android's hardware keyboard bypasses onKeyPress. Keep the native field
   // uncontrolled so successive identical keypresses cannot race a JS clear.
   function changed(text: string) {
-    if (KeyboardController.isVisible()) hideSuggestions();
+    void hideSuggestions();
     const old = buffer.current;
     buffer.current = text;
     let start = 0;
@@ -135,7 +139,6 @@ type EditorProps = {
   maxLength: number;
   numberOnly?: boolean;
   onAlt?: (value: string) => void;
-  altLabel?: string;
 };
 
 export function Editor({
@@ -147,7 +150,6 @@ export function Editor({
   maxLength,
   numberOnly,
   onAlt,
-  altLabel = 'Catalog',
 }: EditorProps) {
   const [value, setValue] = useState(initial);
   const s = ui.scale;
@@ -215,7 +217,7 @@ export function Editor({
       {onAlt && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={altLabel}
+          accessibilityLabel="SEARCH"
           onPress={() => onAlt(value)}
           style={({ pressed }) => ({
             justifyContent: 'center',
@@ -235,7 +237,7 @@ export function Editor({
               fontSize: (ui.fontId === 'vt323' ? 19 : 13) * s,
             }}
           >
-            {altLabel}
+            SEARCH
           </Text>
         </Pressable>
       )}

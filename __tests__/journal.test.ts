@@ -1,3 +1,4 @@
+import { plates } from '../src/plates';
 import { Journal } from '../src/journal';
 import { changeStatus, emptyDB, rollPeriods } from '../src/data';
 import { csvTitles, exportCSV } from '../src/csv';
@@ -237,4 +238,53 @@ test('first launch and invalid data route to different screens without overwriti
   expect(fresh.screen).toBe('recover');
   expect(writeState).not.toHaveBeenCalled();
   fresh.destroy();
+});
+
+test('list defaults use new art while pinned originals survive reloads and theme changes', async () => {
+  const name = (type: number) => plates[journal.bannerFor(type)].name;
+  expect([0, 1, 2, 3, -1].map(name)).toEqual([
+    'Soundings',
+    'Soundings',
+    'Two Seats',
+    'First Coffee',
+    'The Empty Swing',
+  ]);
+  journal.plate = 0;
+  journal.useBanner();
+  journal.command('/theme mono');
+  const restored = new Journal();
+  await restored.init();
+  expect(plates[restored.bannerFor()].name).toBe('Port of Dawn');
+  expect(restored.bannerFor(1)).toBe(restored.bannerFor(0));
+  expect(plates[restored.bannerFor(2)].name).toBe('Two Seats');
+  expect(plates[restored.bannerFor(-1)].name).toBe('The Empty Swing');
+  restored.destroy();
+});
+
+test('one search per keypress, cancelled requests cannot replace a later result', async () => {
+  const api = require('../src/catalog') as typeof import('../src/catalog');
+  let done!: (items: Awaited<ReturnType<typeof api.lookup>>) => void;
+  const first = new Promise<Awaited<ReturnType<typeof api.lookup>>>((resolve) => {
+    done = resolve;
+  });
+  const spy = jest
+    .spyOn(api, 'lookup')
+    .mockReturnValueOnce(first)
+    .mockResolvedValueOnce([{ title: 'Piranesi', by: 'Susanna Clarke' }]);
+  try {
+    journal.add(0);
+    const stale = journal.catalog('First');
+    await journal.catalog('First');
+    expect(spy).toHaveBeenCalledTimes(1);
+    journal.back();
+    expect(spy.mock.calls[0][2].aborted).toBe(true);
+    await journal.catalog('Piranesi');
+    done([]);
+    await stale;
+    expect(journal.screen).toBe('matches');
+    expect(journal.matches[0].title).toBe('Piranesi');
+    expect(spy.mock.calls[1][2].aborted).toBe(false);
+  } finally {
+    spy.mockRestore();
+  }
 });

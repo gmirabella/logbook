@@ -1,3 +1,5 @@
+// @refresh reset
+// The console holds a Journal instance. Reload it when its methods change in development.
 import React, { useEffect, useReducer, useState, type ReactNode } from 'react';
 import {
   AppState,
@@ -226,26 +228,25 @@ export function Console() {
             titleScreen(t);
           }}
           onKey={(key) => dispatch(key)}
-          art={j.banner}
+          art={j.bannerFor()}
         />
       );
       break;
     }
     case 'query':
       heading = 'Find in Logbook';
-      body = mast(18, 76);
+      body = mast(j.bannerFor(-1), 76);
       input('Title, author or note', j.search || '', 100, (v) => {
         if (v.trim()) j.command('find ' + v);
       });
       break;
     case 'new':
       heading = 'New ' + ['book', 'audiobook', 'film', 'TV series'][j.type];
-      body = mast(j.type < 2 ? 0 : j.type === 2 ? 14 : 11, 72);
+      body = mast(j.bannerFor(j.type), 72);
       input('Title', j.term, 120, (v) => j.configure(v), {
         onAlt: (v) => void j.catalog(v),
-        altLabel: 'Catalog',
       });
-      description = 'Enter to add manually · Tab to search';
+      description = 'Tab to search · Enter for manual entry';
       break;
     case 'searching':
       heading = 'Searching…';
@@ -253,11 +254,12 @@ export function Console() {
       break;
     case 'matches': {
       heading = ['Open Library', 'Open Library', 'Wikidata', 'TVmaze'][j.type];
+      if (!j.matches.length) description = 'No results';
       j.matches.forEach((r) =>
         option('', r.title, () => j.configure(r.title, r.by, r.art), { sub: r.by }),
       );
       option('M', 'Use typed title', () => j.configure(j.term));
-      option('R', 'Search again', () => void j.catalog(j.term));
+      option('R', 'Edit search', () => j.go('new'));
       if (j.type === 3)
         body = (
           <Pressable onPress={() => void Linking.openURL('https://www.tvmaze.com/').catch(() => {})}>

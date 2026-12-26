@@ -35,3 +35,12 @@ test.each([true, false])(
     }
   },
 );
+
+test('Day uses the classic LCD palette while Monochrome stays black on white', () => {
+  const day = themes[0];
+  const mono = themes[4];
+  expect(day.slice(2, 4)).toEqual(['#bacd81', '#142713']);
+  expect(inks.day).toEqual([day[6], day[2]]);
+  expect(mono.slice(2, 4)).toEqual(['#ffffff', '#000000']);
+  expect(inks.mono).toEqual([mono[3], mono[2]]);
+});

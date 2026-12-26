@@ -1,6 +1,6 @@
 // One on/off pixel per cell. The paper and the light change together.
 export const inks: Record<string, [string, string]> = {
-  day: ['#191b16', '#f1efd7'],
+  day: ['#192913', '#bacd81'],
   night: ['#08140f', '#a6dcb1'],
   mocha: ['#151423', '#cba6f7'],
   darcula: ['#18191d', '#ffb15e'],

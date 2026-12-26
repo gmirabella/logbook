@@ -73,11 +73,21 @@ export class Journal {
   get db() {
     return this.state.db;
   }
-  get banner() {
-    if (this.shelf < 0) return 18;
-    const saved = this.state.banners?.[this.shelf];
+  bannerFor(type = this.shelf) {
+    const shelf = shelfOf(type);
+    const saved = type < 0 ? undefined : this.state.banners?.[shelf];
     const index = plates.findIndex((plate) => plate.name === saved);
-    return index >= 0 ? index : this.shelf === 3 ? 11 : this.shelf === 2 ? 14 : 0;
+    if (index >= 0) return index;
+    const fallback =
+      type < 0
+        ? 'The Empty Swing'
+        : shelf === 3
+          ? 'First Coffee'
+          : shelf === 2
+            ? 'Two Seats'
+            : 'Soundings';
+    const defaultIndex = plates.findIndex((plate) => plate.name === fallback);
+    return defaultIndex < 0 ? firstPanorama : defaultIndex;
   }
   useBanner() {
     this.state.banners[this.state.last] = plates[this.plate].name;
@@ -136,10 +146,14 @@ export class Journal {
     clearTimeout(this.toast);
     clearTimeout(this.timer);
     this.pending?.abort();
+    this.pending = undefined;
     if (this.persistTimer) this.save();
   }
   go(screen: Screen, cursor = 0) {
-    if (this.screen === 'searching') this.pending?.abort();
+    if (this.screen === 'searching') {
+      this.pending?.abort();
+      this.pending = undefined;
+    }
     this.screen = screen;
     this.cursor = cursor;
     this.message = '';
@@ -303,6 +317,7 @@ export class Journal {
     if (n >= 3) this.effect(n === 3 ? 'finish' : 'drop');
   }
   async catalog(text: string) {
+    if (this.screen === 'searching') return;
     this.term = text.trim();
     if (!this.term) return this.notify('Enter a title');
     this.go('searching');
@@ -310,14 +325,16 @@ export class Journal {
     const timer = setTimeout(() => ctrl.abort(), 9000);
     try {
       const rows = await lookup(this.type, this.term, ctrl.signal);
-      if (this.screen === 'searching' && this.pending === ctrl) {
+      if (this.pending === ctrl) {
+        this.pending = undefined;
         this.matches = rows;
         this.go('matches');
       }
     } catch {
-      if (this.screen === 'searching' && this.pending === ctrl) {
+      if (this.pending === ctrl) {
+        this.pending = undefined;
         this.go('new');
-        this.notify('Catalogue unavailable');
+        this.notify(ctrl.signal.aborted ? 'Search timed out' : 'Search unavailable');
       }
     } finally {
       clearTimeout(timer);
