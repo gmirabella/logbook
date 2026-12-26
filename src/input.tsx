@@ -1,12 +1,23 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppState, Pressable, Text, TextInput, View } from 'react-native';
+import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller';
+import { ShortcutView } from './shortcutView';
 import type { UI } from './ui';
 
 type KeyboardProps = { enabled: boolean; onKey: (key: string) => void };
 
 export function Keyboard({ enabled, onKey }: KeyboardProps) {
-  // Unmount the native view and release focus before showing an editor.
-  return enabled ? <KeyProxy onKey={onKey} /> : null;
+  if (!enabled) return null;
+  if (ShortcutView)
+    return (
+      <ShortcutView
+        testID="physical-navigation"
+        collapsable={false}
+        style={{ position: 'absolute', top: 0, left: 0, width: 1, height: 1 }}
+        onShortcut={({ nativeEvent }) => onKey(nativeEvent.key)}
+      />
+    );
+  return <KeyProxy onKey={onKey} />;
 }
 
 // A prefix lets Android report Backspace as a text change, even on first use.
@@ -22,6 +33,14 @@ function KeyProxy({ onKey }: Pick<KeyboardProps, 'onKey'>) {
     listener.current = onKey;
   }, [onKey]);
 
+  // Some physical keyboard IMEs open a candidates-only strip even when
+  // showSoftInputOnFocus is false. Do not blur the proxy or affect editors.
+  function hideSuggestions() {
+    if (input.current?.isFocused()) {
+      void KeyboardController.dismiss({ keepFocus: true });
+    }
+  }
+
   function focus() {
     requestAnimationFrame(() => {
       if (AppState.currentState === 'active' && !input.current?.isFocused()) {
@@ -35,9 +54,11 @@ function KeyProxy({ onKey }: Pick<KeyboardProps, 'onKey'>) {
       if (state === 'active') focus();
     });
     const resume = AppState.addEventListener('focus', focus);
+    const keyboard = KeyboardEvents.addListener('keyboardDidShow', hideSuggestions);
     return () => {
       active.remove();
       resume.remove();
+      keyboard.remove();
       clearTimeout(idle.current);
     };
   }, []);
@@ -45,6 +66,7 @@ function KeyProxy({ onKey }: Pick<KeyboardProps, 'onKey'>) {
   // Android's hardware keyboard bypasses onKeyPress. Keep the native field
   // uncontrolled so successive identical keypresses cannot race a JS clear.
   function changed(text: string) {
+    if (KeyboardController.isVisible()) hideSuggestions();
     const old = buffer.current;
     buffer.current = text;
     let start = 0;
@@ -79,6 +101,10 @@ function KeyProxy({ onKey }: Pick<KeyboardProps, 'onKey'>) {
       defaultValue={prefix}
       autoFocus
       onLayout={focus}
+      onFocus={hideSuggestions}
+      secureTextEntry
+      inputMode="none"
+      disableFullscreenUI
       onBlur={focus}
       onChangeText={changed}
       onSubmitEditing={() => listener.current('Enter')}

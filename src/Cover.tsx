@@ -1,8 +1,9 @@
+import { Artwork } from './Banner';
 import React, { useEffect, useState } from 'react';
 import { Pressable, Image, Linking } from 'react-native';
 import type { Title } from './data';
 import { cover } from './catalog';
-export default function Cover({ item, s }: { item: Title; s: number }) {
+export default function Cover({ item, s, theme }: { item: Title; s: number; theme: string }) {
   const [art, setArt] = useState<Awaited<ReturnType<typeof cover>>>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -26,13 +27,17 @@ export default function Cover({ item, s }: { item: Title; s: number }) {
       onPress={() => Linking.openURL(art.credit).catch(() => {})}
       style={{ width: ready ? 48 * s : 0, overflow: 'hidden' }}
     >
-      <Image
-        onError={() => setArt(null)}
-        onLoad={(e) => setReady(e.nativeEvent.source.width > 1)}
-        resizeMode="contain"
-        source={{ uri: art.url }}
-        style={{ width: 42 * s, height: 60 * s }}
-      />
+      {ready ? (
+        <Artwork source={{ uri: art.url }} theme={theme} width={42 * s} height={60 * s} />
+      ) : (
+        <Image
+          onError={() => setArt(null)}
+          onLoad={(e) => setReady(e.nativeEvent.source.width > 1)}
+          resizeMode="contain"
+          source={{ uri: art.url }}
+          style={{ width: 42 * s, height: 60 * s }}
+        />
+      )}
     </Pressable>
   );
 }

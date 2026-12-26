@@ -61,11 +61,11 @@ Try typing `/add audio Dune`, `/find Dune` or `/art` from a list and pressing **
 
 Press **P**, then **A** or **D** to edit monthly and yearly targets for books, films and TV seasons. Set a target to **0** to turn it off.
 
-Hardware testing is ongoing. Android may handle **Tab**, arrow keys and keyboard swipes differently across devices. Use **W** and **S** if the keyboard surface doesn’t scroll. You can also tap the controls or swipe through the lists.
+Hardware testing is ongoing. Some Android keyboards may still show word suggestions during navigation in Expo Go. Android may handle **Tab**, arrow keys and keyboard swipes differently across devices. Use **W** and **S** if the keyboard surface doesn’t scroll. You can also tap the controls or swipe through the lists.
 
 ## Make it yours
 
-Press **T** or **K**, then the number of your choice. The font applies throughout the app, including menus and notes.
+New journals open with VCR OSD Mono on a white Day background. Your choices are saved on this device. Press **T** or **K**, then the number of your choice. The font applies throughout the app, including menus and notes.
 
 | Number | **T** · Theme | **K** · Font |
 | --- | --- | --- |
@@ -74,9 +74,24 @@ Press **T** or **K**, then the number of your choice. The font applies throughou
 | 3 | Catppuccin Mocha | JetBrains Mono |
 | 4 | Darcula | Fira Code |
 | 5 | Monochrome | Victor Mono Italic |
-| 6 | | VT323 |
+| 6 | Terminal Green | VT323 |
 
-Twenty illustrated landscapes accompany your lists. Three brief animations mark changes in your journal. A boat sets sail when you add a title, stars appear when you finish one and an anchor drops when you set one aside.
+[![The same whale in all six themes](docs/inks.png)](docs/landscapes.png)
+
+[See all 20 new landscapes](docs/landscapes.png)
+
+Type `/art` from Books, Films or TV to choose a landscape for that list. The gallery opens on the whale. Press **D** once for the empty swing.
+
+| In the gallery | Action |
+| --- | --- |
+| **A** / **D** | Browse 20 new scenes and 20 originals |
+| **T** | Change the theme throughout the app while keeping the same picture in view |
+| **Enter** | Use this picture for the current list |
+| **Back** | Leave the list picture unchanged |
+
+Home shows a random scene. Monochrome and Terminal Green also recolor covers.
+
+Three brief animations mark changes in your journal. A boat sets sail when you add a title, stars appear when you finish one and an anchor drops when you set one aside.
 
 ## Bring your library
 

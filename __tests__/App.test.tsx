@@ -1,3 +1,6 @@
+import { styleFor } from '../src/ui';
+jest.mock('react-native-keyboard-controller', () => require('react-native-keyboard-controller/jest'));
+jest.mock('../src/shortcutView', () => ({ ShortcutView: null }));
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import App from '../App';
@@ -90,4 +93,51 @@ test('logs an audiobook, saves a note and changes the theme and font using the k
   await key('5');
   expect(saved()).toMatchObject({ theme: 2, font: 4 });
   expect(screen.getByText(title)).toBeTruthy();
+});
+
+test('fresh journals use white Day and VCR. Only the preview shortcut input suppresses text suggestions', async () => {
+  await render(<App />);
+  const editor = await screen.findByLabelText('Your name');
+  expect(editor.props.secureTextEntry).toBeFalsy();
+  expect(editor.props.showSoftInputOnFocus).not.toBe(false);
+  await submit('Your name', 'Nova');
+  const proxy = screen.getByDisplayValue(/^ {8,}/, {
+    includeHiddenElements: true,
+    normalizer: (value) => value,
+  });
+  expect(proxy.props.showSoftInputOnFocus).toBe(false);
+  expect(proxy.props.secureTextEntry).toBe(true);
+  await key('s');
+  await key('Enter');
+  expect(saved().db.titles).toHaveLength(0);
+  expect(saved()).toMatchObject({ theme: 0, font: 0 });
+  expect(styleFor(0, 0, 360, 368, true)).toMatchObject({ theme: 'day', font: 'vcr', bg: '#ffffff' });
+  await key('n');
+  expect(screen.getByLabelText('Title').props.secureTextEntry).toBeFalsy();
+});
+
+test('keyboard gallery keeps the scene through theme changes and applies it to just one list', async () => {
+  await render(<App />);
+  await submit('Your name', 'Nova');
+  await key('Enter');
+  await key('z');
+  await key('t');
+  await key('6');
+  expect(saved().theme).toBe(5);
+  await key('/');
+  await submit('Command', '/art');
+  expect(screen.getByText('Soundings')).toBeTruthy();
+  await key('d');
+  await key('t');
+  expect(saved().theme).toBe(0);
+  expect(screen.getByText('The Empty Swing')).toBeTruthy();
+  await key('Enter');
+  expect(saved().banners).toEqual({ 0: 'The Empty Swing' });
+  await key('c');
+  await key('/');
+  await submit('Command', '/art');
+  await key('a');
+  expect(screen.getByText('The Hidden Falls')).toBeTruthy();
+  await key('Backspace');
+  expect(saved().banners).toEqual({ 0: 'The Empty Swing' });
 });

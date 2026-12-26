@@ -1,3 +1,4 @@
+import { plates, firstPanorama } from './plates';
 import { DB, Title, emptyDB, changeStatus, shelfOf, rollPeriods } from './data';
 import { lookup } from './catalog';
 import { readState, writeState, chooseCSV, saveCSV } from './storage';
@@ -38,6 +39,7 @@ export const goalNames = ['Books', 'Films', 'TV seasons'];
 const defaults = () => ({
   db: emptyDB('', false),
   theme: 0,
+  banners: {} as Record<number, string>,
   font: 0,
   last: 0,
   video: 2,
@@ -71,6 +73,17 @@ export class Journal {
   get db() {
     return this.state.db;
   }
+  get banner() {
+    if (this.shelf < 0) return 18;
+    const saved = this.state.banners?.[this.shelf];
+    const index = plates.findIndex((plate) => plate.name === saved);
+    return index >= 0 ? index : this.shelf === 3 ? 11 : this.shelf === 2 ? 14 : 0;
+  }
+  useBanner() {
+    this.state.banners[this.state.last] = plates[this.plate].name;
+    this.save();
+    this.back();
+  }
   get shelf() {
     return this.search === null ? this.state.last : -1;
   }
@@ -99,6 +112,8 @@ export class Journal {
         const value = JSON.parse(raw);
         if (!value?.db?.name || !Array.isArray(value.db.titles)) throw Error('Invalid save');
         this.state = { ...defaults(), ...value };
+        if (!themes[this.state.theme]) this.state.theme = 0;
+        if (!fonts[this.state.font]) this.state.font = 0;
         rollPeriods(this.db);
         this.go('library');
       } else this.go('intro');
@@ -150,7 +165,7 @@ export class Journal {
   }
   home() {
     this.search = null;
-    this.plate = Math.floor(Math.random() * 20);
+    this.plate = Math.floor(Math.random() * plates.length);
     this.go('home', this.state.last >= 2 ? 1 : 0);
   }
   open(n = this.state.last) {
@@ -341,9 +356,12 @@ export class Journal {
       export: 'export',
       profile: 'profile',
       help: 'help',
-      art: 'art',
     };
     switch (cmd.toLowerCase()) {
+      case 'art':
+        this.plate = firstPanorama;
+        this.go('art');
+        return;
       case 'books':
         return this.open(0);
       case 'films':

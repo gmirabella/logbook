@@ -2,7 +2,6 @@ import React, { useEffect, useReducer, useState, type ReactNode } from 'react';
 import {
   AppState,
   BackHandler,
-  Image,
   Linking,
   Pressable,
   Text,
@@ -11,6 +10,8 @@ import {
   type TextStyle,
 } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ShortcutView } from './src/shortcutView';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { fonts, styleFor, themes, typefaces } from './src/ui';
@@ -19,6 +20,7 @@ import { emptyDB, rollPeriods, type Title } from './src/data';
 import Library from './src/Library';
 import { Editor, Keyboard } from './src/input';
 import { plates } from './src/plates';
+import { Banner, Artwork } from './src/Banner';
 import Cover from './src/Cover';
 import Reports from './src/Reports';
 import Effect from './src/Effect';
@@ -40,7 +42,13 @@ type Field = Omit<React.ComponentProps<typeof Editor>, 'ui'>;
 export default function App() {
   return (
     <SafeAreaProvider>
-      <Console />
+      {ShortcutView ? (
+        <Console />
+      ) : (
+        <KeyboardProvider preload={false}>
+          <Console />
+        </KeyboardProvider>
+      )}
     </SafeAreaProvider>
   );
 }
@@ -118,12 +126,7 @@ export function Console() {
     hints = [['Enter', 'Confirm']];
   };
   const mast = (i: number, h: number) => (
-    <Image
-      source={plates[i].image}
-      fadeDuration={0}
-      style={{ width: '100%', height: h * s }}
-      resizeMode="cover"
-    />
+    <Banner index={i} width={336 * s} height={h * s} theme={ui.theme} />
   );
   const profile = () => {
     rollPeriods(db);
@@ -223,7 +226,7 @@ export function Console() {
             titleScreen(t);
           }}
           onKey={(key) => dispatch(key)}
-          art={plates[j.shelf === 3 ? 11 : j.shelf === 2 ? 14 : j.shelf === 0 ? 0 : 18].image}
+          art={j.banner}
         />
       );
       break;
@@ -342,7 +345,7 @@ export function Console() {
       body = (
         <View style={{ gap: 6 * s }}>
           <View style={{ minHeight: 60 * s, flexDirection: 'row', alignItems: 'center' }}>
-            <Cover key={t.id} item={t} s={s} />
+            <Cover theme={ui.theme} key={t.id} item={t} s={s} />
             <View style={{ flex: 1 }}>
               <Text allowFontScaling={false} numberOfLines={2} style={text(17)}>
                 {t.title}
@@ -573,19 +576,29 @@ export function Console() {
       break;
     case 'art':
       heading = plates[j.plate].name;
-      body = mast(j.plate, 126);
-      actions.a = () => {
-        j.plate = (j.plate + 19) % 20;
+      body = <View style={{ flex: 1, justifyContent: 'center' }}>{mast(j.plate, 126)}</View>;
+      actions.t = () => {
+        state.theme = (state.theme + 1) % themes.length;
+        j.save();
         j.update();
       };
-      actions.d = actions.enter = () => {
-        j.plate = (j.plate + 1) % 20;
+      actions.a = () => {
+        j.plate = (j.plate + plates.length - 1) % plates.length;
+        j.update();
+      };
+      actions.d = () => {
+        j.plate = (j.plate + 1) % plates.length;
         j.update();
       };
       hints = [
         ['Esc', 'Back'],
-        ['A D', 'Landscape'],
+        ['A D', 'Scene'],
+        ['T', 'Theme'],
       ];
+      if (j.parent === 'library' && j.shelf >= 0) {
+        actions.enter = () => j.useBanner();
+        hints.push(['Enter', 'Use']);
+      } else actions.enter = actions.d;
       break;
     case 'help':
       heading = 'Keys';
@@ -654,7 +667,7 @@ export function Console() {
         {heading}
       </Text>
       {brand && (
-        <Image source={require('./assets/icon.png')} style={{ width: 32 * s, height: 32 * s }} />
+        <Artwork theme={ui.theme} source={require('./assets/icon.png')} width={32 * s} height={32 * s} />
       )}
     </View>
   );
@@ -755,7 +768,7 @@ export function Console() {
         </View>
       )}
       {menu}
-      {!field && !rows.length && <View style={{ flex: 1 }} />}
+      {!field && !rows.length && screen !== 'art' && <View style={{ flex: 1 }} />}
       {screen === 'home' && (
         <View
           style={{

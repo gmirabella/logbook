@@ -3,7 +3,7 @@
     "name": "Logbook",
     "slug": "logbook",
     "version": "0.1.0",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "android": {
       "package": "com.gmirabella.logbook",
       "adaptiveIcon": {

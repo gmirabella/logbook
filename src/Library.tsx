@@ -1,5 +1,6 @@
+import { Banner } from './Banner';
 import React, { useEffect, useRef } from 'react';
-import { FlatList, Image, PanResponder, Pressable, Text, View, type TextStyle } from 'react-native';
+import { FlatList, PanResponder, Pressable, Text, View, type TextStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { Title } from './data';
 import type { UI } from './ui';
@@ -162,11 +163,11 @@ export default function Library({
   const compact = h < 360;
   const search = shelf === -1;
   const books = shelf < 2;
-  const header = light ? (compact ? 82 : 105) : compact ? 60 : 69;
-  const bar = light ? (compact ? 32 : 35) : compact ? 26 : 30;
+  const header = compact ? 82 : 105;
+  const bar = compact ? 32 : 35;
   const strip = search ? 0 : compact ? 34 : 40;
   const footer = compact ? 34 : 38;
-  const cap = light ? (compact ? 3 : h < 410 ? 4 : 5) : h < 371 ? 4 : h < 416 ? 5 : 6;
+  const cap = compact ? 3 : h < 410 ? 4 : 5;
   const pageHeight = (h - 7 - header - strip - 8 - 5 - footer) * s;
   const rowHeight = pageHeight / cap;
   const pages = Array.from({ length: Math.ceil(titles.length / cap) }, (_, i) => i * cap);
@@ -223,8 +224,8 @@ export default function Library({
   ];
   const glyphs = [books ? 'play' : 'watch', 'fast', 'list', 'done', 'drop'];
   const heading = (
-    <Text {...one} adjustsFontSizeToFit style={[text(light ? 18 : 24), { flex: 1 }]}>
-      {light ? name.toUpperCase() : name.toLowerCase()}
+    <Text {...one} adjustsFontSizeToFit style={[text(18), { flex: 1 }]}>
+      {name.toUpperCase()}
     </Text>
   );
   const count = titles.length > 99 ? 11 : 13;
@@ -330,18 +331,18 @@ export default function Library({
       <View
         style={{
           height: header * s,
-          flexDirection: light ? 'column' : 'row',
+          flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'space-between',
         }}
       >
-        <View style={{ width: light ? '100%' : 188 * s, height: light ? bar * s : header * s }}>
+        <View style={{ width: '100%', height: bar * s }}>
           <View
             style={{
               flexDirection: 'row',
               alignItems: 'center',
               height: bar * s,
-              paddingRight: light ? 34 * s : 0,
+              paddingRight: 34 * s,
             }}
           >
             <Pressable
@@ -351,7 +352,7 @@ export default function Library({
                 flexDirection: 'row',
                 alignItems: 'center',
                 height: '100%',
-                width: (light ? 62 : 58) * s,
+                width: 62 * s,
                 gap: 3 * s,
               }}
             >
@@ -362,14 +363,14 @@ export default function Library({
                 Back
               </Text>
             </Pressable>
-            {light && heading}
+            {heading}
             <Pressable
               accessibilityRole="button"
               onPress={() => onKey(shortcut.toLowerCase())}
               style={{
-                width: (light ? 57 : 62) * s,
+                width: 57 * s,
                 height: '100%',
-                alignItems: light ? 'center' : 'flex-start',
+                alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
@@ -381,22 +382,14 @@ export default function Library({
             <Text
               {...one}
               adjustsFontSizeToFit
-              style={[text(count), { textAlign: 'right', width: (light ? 69 : 68) * s }]}
+              style={[text(count), { textAlign: 'right', width: 69 * s }]}
             >
               {two(current ? pos + 1 : 0)}
               <Text style={{ color: light ? fg : muted }}> / {two(titles.length)}</Text>
             </Text>
           </View>
-          {!light && (
-            <View style={{ flex: 1, alignItems: 'center', flexDirection: 'row' }}>{heading}</View>
-          )}
         </View>
-        <Image
-          source={art}
-          resizeMode="cover"
-          fadeDuration={0}
-          style={{ width: light ? '100%' : 136 * s, height: (light ? header - bar : 52) * s }}
-        />
+        <Banner index={art} width={336 * s} height={(header - bar) * s} theme={ui.theme} />
       </View>
       {!search && (
         <View
