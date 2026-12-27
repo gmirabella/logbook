@@ -20,7 +20,7 @@ jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../src/Reports', () => () => null);
+jest.mock('../src/reportConfig', () => ({ url: 'https://reports.example.test/report' }));
 jest.mock('../src/Effect', () => () => null);
 jest.mock('../src/Cover', () => () => null);
 jest.mock('../src/catalog', () => ({ lookup: jest.fn(), cover: jest.fn() }));
@@ -56,6 +56,42 @@ async function key(keyName: string) {
   buffers.set(proxy, next);
   await fireEvent.changeText(proxy, next);
 }
+
+test('a book note is optional and only accessible inside details, before and during reading', async () => {
+  await render(<App />);
+  await submit('Your name', 'Nova');
+  await key('2');
+  await key('n');
+  await submit('Title', 'Low Tide');
+  await submit('Author', '');
+  expect(screen.queryByText('Add note')).toBeNull();
+  await key('l');
+  await key('Enter');
+  const before = saved().db;
+  expect(screen.queryByText('Add note')).toBeNull();
+  await fireEvent.press(screen.getByText('Low Tide'));
+  await fireEvent.press(screen.getByText('Add note'));
+  await submit('Note', 'Try chapter two.');
+  expect(saved().db.titles[0]).toEqual({
+    ...before.titles[0],
+    note: 'Try chapter two.',
+    noteUpdatedAt: expect.any(String),
+  });
+  await key('i');
+  expect(screen.queryByText('Read note')).toBeNull();
+  expect(screen.queryByText('Try chapter two.')).toBeNull();
+  await key('Enter');
+  await key('n');
+  expect(screen.getByText('Try chapter two.')).toBeTruthy();
+  await key('Enter');
+  expect(screen.getByDisplayValue('Try chapter two.')).toBeTruthy();
+  await submit('Note', 'Page 23');
+  expect(saved().db.titles[0]).toMatchObject({ status: 0, note: 'Page 23' });
+  expect(saved().db.counts).toEqual(before.counts);
+  await key('x');
+  await key('n');
+  expect(screen.getByText('Page 23')).toBeTruthy();
+});
 
 test('logs an audiobook, saves a note and changes the theme and font using the keyboard', async () => {
   await render(<App />);
@@ -292,4 +328,64 @@ test('slash command asks for the author before starting audio', async () => {
     by: 'Frank Herbert',
     status: 0,
   });
+});
+
+test('reports only send the reviewed fields on explicit confirmation and stay in the app', async () => {
+  const post = jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true,
+    status: 201,
+    json: async () => ({ number: 73 }),
+  } as Response);
+  try {
+    await render(<App />);
+    await submit('Your name', 'Private reader');
+    await key('2');
+    await key('g');
+    expect(screen.getByText(/Public issue/)).toBeTruthy();
+    await submit('Issue title', 'Book display');
+    await submit('Issue description', 'Original draft');
+    await key('Backspace');
+    await submit('Issue description', 'Second line is clipped');
+    await key('Enter');
+    expect(post).not.toHaveBeenCalled();
+    await key('y');
+    expect(await screen.findByText('Issue #73 published')).toBeTruthy();
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post).toHaveBeenCalledWith(
+      'https://reports.example.test/report',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ title: 'Book display', description: 'Second line is clipped' }),
+      }),
+    );
+    await key('Enter');
+    expect(screen.getByText('Give feedback')).toBeTruthy();
+  } finally {
+    post.mockRestore();
+  }
+});
+
+test('a queued report is acknowledged without claiming GitHub has published it', async () => {
+  const post = jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true,
+    status: 202,
+    json: async () => ({ queued: true }),
+  } as Response);
+  try {
+    await render(<App />);
+    await submit('Your name', 'Nova');
+    await key('2');
+    await key('z');
+    await key('/');
+    await submit('Command', '/report');
+    await submit('Issue title', 'Book display');
+    await submit('Issue description', 'Missing text');
+    await fireEvent.press(screen.getByText('Y Publish'));
+    expect(await screen.findByText('Report received')).toBeTruthy();
+    expect(screen.queryByText(/published/i)).toBeNull();
+    await key('Enter');
+    expect(screen.getByText('BOOKS')).toBeTruthy();
+  } finally {
+    post.mockRestore();
+  }
 });

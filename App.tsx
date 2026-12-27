@@ -24,6 +24,7 @@ import { Editor, Keyboard } from './src/input';
 import { Banner, Artwork } from './src/Banner';
 import Cover from './src/Cover';
 import Reports from './src/Reports';
+import reportConfig from './src/reportConfig';
 import Effect from './src/Effect';
 
 type Run = () => void;
@@ -199,6 +200,7 @@ export function Console() {
       option('Z', 'Books', actions.z);
       option('X', 'Films & TV', actions.x);
       option('B', 'Import / Export', () => j.panel('transfer'));
+      if (reportConfig.url) option('G', 'Give feedback', () => j.panel('report'));
       hints = [
         ['N', 'New'],
         ['R', 'Find'],
@@ -423,10 +425,10 @@ export function Console() {
         j.save();
         j.update();
       };
+      if (t.type < 2 || t.status >= 3) {
+        option('N', t.note ? 'Read note' : 'Add note', () => j.go(t.note ? 'read' : 'note'));
+      }
       if (t.status >= 3) {
-        option('', t.note ? 'Read note' : 'Add note', () => j.go(t.note ? 'read' : 'note'), {
-          hint: 'Enter',
-        });
         if (tv && t.status === 3) option('E', 'Next season', next);
         option('U', 'Reopen', () => j.status(t, t.previousStatus ?? 0));
       } else {

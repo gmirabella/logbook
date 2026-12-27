@@ -1,10 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BackHandler, Pressable, ScrollView, Text, TextInput, View, type TextStyle } from 'react-native';
+import {
+  BackHandler,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+  type TextStyle,
+} from 'react-native';
 import type { UI } from './ui';
 import { Keyboard } from './input';
 import config from './reportConfig';
 
-type Stage = 'disabled' | 'title' | 'description' | 'review' | 'sending' | 'sent';
+type Stage = 'disabled' | 'title' | 'description' | 'review' | 'sending' | 'queued' | 'sent';
 type Props = { ui: UI; onClose: () => void };
 
 export default function Reports({ ui, onClose }: Props) {
@@ -95,6 +103,16 @@ export default function Reports({ ui, onClose }: Props) {
       }
       const result: unknown = await response.json();
       if (request.current !== controller) return;
+      if (
+        response.status === 202 &&
+        result &&
+        typeof result === 'object' &&
+        'queued' in result &&
+        result.queued === true
+      ) {
+        setStage('queued');
+        return;
+      }
       const n = result && typeof result === 'object' && 'number' in result ? result.number : null;
       if (typeof n !== 'number' || !Number.isSafeInteger(n) || n <= 0)
         throw new Error('Unconfirmed issue');
@@ -102,7 +120,7 @@ export default function Reports({ ui, onClose }: Props) {
       setStage('sent');
     } catch {
       if (request.current !== controller) return;
-      setError('Unconfirmed. Check GitHub before retrying.');
+      setError('Delivery unconfirmed. Your text is still here.');
       setStage('review');
     } finally {
       clearTimeout(timeout);
@@ -182,6 +200,20 @@ export default function Reports({ ui, onClose }: Props) {
           <Text allowFontScaling={false} style={font(15)}>
             Reports are disabled in this build.
           </Text>
+        ) : stage === 'queued' ? (
+          <>
+            <Text
+              accessibilityLiveRegion="polite"
+              allowFontScaling={false}
+              style={font(18, accent)}
+            >
+              Report received
+            </Text>
+            <Text allowFontScaling={false} style={font(13)}>
+              Your report is queued for publication on gmirabella/logbook. You can close this
+              screen.
+            </Text>
+          </>
         ) : stage === 'sent' ? (
           <>
             <Text allowFontScaling={false} style={font(20, accent)}>
@@ -193,20 +225,24 @@ export default function Reports({ ui, onClose }: Props) {
           </>
         ) : stage === 'sending' ? (
           <Text accessibilityLiveRegion="polite" allowFontScaling={false} style={font(16)}>
-            Publishing issue...
+            Sending report...
           </Text>
         ) : (
           <>
             <Text allowFontScaling={false} style={font(13, accent)}>
-              Public on GitHub · gmirabella/logbook
+              Public issue · gmirabella/logbook
             </Text>
             <Text allowFontScaling={false} style={font(12, muted)}>
-              Anyone can read the title and description. Leave out personal data and passwords.
+              Anyone on GitHub can read your title and description. Leave out personal details.
             </Text>
             {editing ? (
               <>
                 <View
-                  style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
                 >
                   <Text allowFontScaling={false} style={font(15)}>
                     {isTitle ? '1 / 2   Title' : '2 / 2   Description'}
@@ -222,7 +258,9 @@ export default function Reports({ ui, onClose }: Props) {
                   autoComplete="off"
                   allowFontScaling={false}
                   accessibilityLabel={isTitle ? 'Issue title' : 'Issue description'}
-                  placeholder={isTitle ? 'What went wrong?' : 'What happened? How can we reproduce it?'}
+                  placeholder={
+                    isTitle ? 'What went wrong?' : 'What happened? How can we reproduce it?'
+                  }
                   multiline={!isTitle}
                   maxLength={limit}
                   value={field}
@@ -269,7 +307,11 @@ export default function Reports({ ui, onClose }: Props) {
               </ScrollView>
             )}
             {!!error && (
-              <Text accessibilityLiveRegion="polite" allowFontScaling={false} style={font(12, ui.audio)}>
+              <Text
+                accessibilityLiveRegion="polite"
+                allowFontScaling={false}
+                style={font(12, ui.audio)}
+              >
                 {error}
               </Text>
             )}
@@ -298,9 +340,7 @@ export default function Reports({ ui, onClose }: Props) {
             {button('W S Read', () => keypress('s'))}
             {button(error ? 'Y Retry' : 'Y Publish', () => void send())}
           </>
-        ) : stage === 'sending' ? (
-          button('Close', onClose)
-        ) : (
+        ) : stage === 'sending' ? null : (
           button('Enter Close', onClose)
         )}
       </View>

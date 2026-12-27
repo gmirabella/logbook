@@ -6,7 +6,7 @@
   "scripts": {
     "start": "expo start",
     "typecheck": "tsc --noEmit",
-    "test": "node --test feedback.test.cjs && jest --runInBand"
+    "test": "node --test feedback.test.cjs relay/relay.test.mjs && jest --runInBand"
   },
   "keywords": [],
   "private": true,

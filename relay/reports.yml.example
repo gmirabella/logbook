@@ -1,0 +1,25 @@
+name: Publish Logbook reports
+on:
+  schedule:
+    - cron: '8,23,38,53 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+concurrency: logbook-reports
+jobs:
+  publish:
+    if: github.repository == 'gmirabella/logbook' && github.ref == 'refs/heads/main' && vars.LOGBOOK_INBOX != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: relay
+      - run: node relay/publish.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LOGBOOK_QUEUE_KEY: ${{ secrets.LOGBOOK_QUEUE_KEY }}
+          LOGBOOK_INBOX: ${{ vars.LOGBOOK_INBOX }}

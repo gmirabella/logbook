@@ -73,10 +73,13 @@ You can also tap the controls or swipe through lists. Some Android keyboards han
 | Details of any title | **T** | Edit the title and its second line |
 | Details of a queued title | **M** | Move between Fast lane and General, then **Enter** to save |
 | Details of an unfinished title | **X** | Drop it |
-| Finished or dropped details | **Enter** on the note | Write or read a note. Press **Enter** again to save or edit |
+| Book or audiobook details, in any tab | **N** | Add or read a note. Press **Enter** to edit or save |
+| Finished or dropped film or TV details | **N** | Add or read a note. Press **Enter** to edit or save |
 | Finished or dropped details | **U** | Reopen the title in its previous tab |
 
 **X** only drops a title when its details are open. Finished books show **READ** or **LISTENED**.
+
+To jot something down, tap a book or open it with **Enter**, then choose **Add note**. To change it later, choose **Read note → Enter**. Saving keeps the book in its current tab. In a list, **N** still adds a new title.
 
 ### TV episodes and seasons
 
@@ -165,8 +168,8 @@ npm ci && npx expo start --go
 
 Your journal is stored locally. Manual entries and saved lists work offline. Online searches send your query to [Open Library](https://openlibrary.org/), [Wikidata](https://www.wikidata.org/) or [TVmaze](https://www.tvmaze.com/api) (CC BY-SA). Opening a title may request artwork using its title, ISBN or catalog ID from Open Library or [Wikimedia Commons](https://commons.wikimedia.org/).
 
-[Report a problem on GitHub](https://github.com/gmirabella/logbook/issues/new). Include your device, keyboard app and the keys you pressed. Issues are public. Keep personal notes and CSV files private.
+When reporting is enabled, press **G** on Home for **Give feedback**, or type `/report`. Enter a title and description. Review them, then press **Y** to publish or **E** to edit. Only those two fields go to the public [Logbook issues](https://github.com/gmirabella/logbook/issues). Keep personal details and notes out of the report. You can stay in the app without a GitHub account.
 
-The in-app `/report` form requires a feedback relay. It is disabled in this APK.
+**Report received** means publication is pending. **Issue #… published** confirms GitHub has created the issue. The 0.1.2 APK does not include in-app reporting.
 
 VCR OSD Mono by Riciery Leal. See [font licenses](licenses/) for the other typefaces.
