@@ -30,7 +30,7 @@ export async function readState(): Promise<string | null> {
   });
 }
 
-export async function writeState(value: string): Promise<void> {
+export async function writeState(value: string, replaceBackup = false): Promise<void> {
   return serial(async () => {
     const { current, previous, pending } = paths();
     await FS.writeAsStringAsync(pending, value);
@@ -40,6 +40,8 @@ export async function writeState(value: string): Promise<void> {
       await FS.moveAsync({ from: current, to: previous });
     }
     await FS.moveAsync({ from: pending, to: current });
+    // Recovery must not bring a permanently removed title back.
+    if (replaceBackup) await FS.writeAsStringAsync(previous, value);
   });
 }
 

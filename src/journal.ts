@@ -1,5 +1,5 @@
 import { plates } from './plates';
-import { DB, Title, emptyDB, changeStatus, shelfOf, rollPeriods } from './data';
+import { DB, Title, emptyDB, changeStatus, removeTitle, shelfOf, rollPeriods } from './data';
 import { lookup } from './catalog';
 import { readState, writeState, chooseCSV, saveCSV } from './storage';
 import { exportCSV, csvTitles } from './csv';
@@ -20,6 +20,7 @@ export type Screen =
   | 'profile'
   | 'target'
   | 'detail'
+  | 'remove'
   | 'note'
   | 'read'
   | 'bookmark'
@@ -146,11 +147,11 @@ export class Journal {
       this.go('recover');
     }
   }
-  save() {
+  save(replaceBackup = false) {
     clearTimeout(this.persistTimer);
     this.persistTimer = undefined;
     if (this.db.name)
-      void writeState(JSON.stringify(this.state)).catch(() =>
+      void writeState(JSON.stringify(this.state), replaceBackup).catch(() =>
         this.notify('Could not save locally'),
       );
   }
@@ -244,6 +245,7 @@ export class Journal {
         if (this.search !== null) this.open();
         else this.home();
         break;
+      case 'remove':
       case 'bookmark':
       case 'read':
         this.go('detail');
@@ -378,6 +380,25 @@ export class Journal {
     else this.db.titles.unshift(t);
     this.select(this.editing ? this.item : t);
     if (!this.editing) this.effect('new');
+  }
+  confirmRemoval(t: Title) {
+    if (this.screen !== 'remove' || t !== this.item) return;
+    const shelf = shelfOf(t.type);
+    const slot = shelf + ':' + t.status;
+    const siblings = this.db.titles.filter(
+      (entry) => shelfOf(entry.type) === shelf && entry.status === t.status,
+    );
+    const position = siblings.indexOf(t);
+    if (!removeTitle(this.db, t)) return;
+    // Search has its own cursor. Preserve the underlying tab's selection too.
+    const selected = this.state.indices[slot] ?? 0;
+    this.state.indices[slot] = Math.max(
+      0,
+      Math.min(selected > position ? selected - 1 : selected, siblings.length - 2),
+    );
+    this.state.indices[this.slot] = this.index;
+    this.go('library');
+    this.save(true);
   }
   status(t: Title, n: number) {
     if (t.status === n || (t.status >= 3 && n >= 3)) return;

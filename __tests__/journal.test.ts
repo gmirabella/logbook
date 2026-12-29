@@ -418,3 +418,61 @@ test('back from manual configuration restores fields and cancelling an edit leav
   expect(journal.screen).toBe('detail');
   expect(journal.item).toMatchObject({ title: 'River, North', by: '' });
 });
+
+test('deletion removes credits only in the periods that earned them, across all seasons', () => {
+  journal.add(3);
+  journal.configure('Quiet Water');
+  journal.commit(true);
+  const t = journal.item;
+  journal.status(t, 3);
+  jest.setSystemTime(new Date(2026, 6, 20, 12));
+  Object.assign(t, { season: 2, episode: 6, status: 0 });
+  journal.status(t, 3);
+  Object.assign(t, { season: 3, episode: 1, status: 0 });
+  journal.db.counts.forEach((c) => c[2]++);
+  expect(journal.db.counts.map((c) => c[2])).toEqual([2, 3]);
+  journal.confirmRemoval(t);
+  expect(journal.db.titles).toContain(t);
+  journal.go('remove');
+  journal.confirmRemoval(t);
+  journal.confirmRemoval(t);
+  expect(journal.db.counts.map((c) => c[2])).toEqual([1, 1]);
+  expect(journal.db.titles).toHaveLength(0);
+});
+
+test('historical imports have no goal credit to revoke', () => {
+  const { added } = csvTitles('Title,Author,Exclusive Shelf\nImported,Test Author,read', journal.db);
+  const t = added[0];
+  expect(t.status).toBe(3);
+  journal.db.titles.push(t);
+  journal.db.counts.forEach((c) => (c[0] = 3));
+  journal.select(t, true);
+  journal.go('remove');
+  journal.confirmRemoval(t);
+  expect(journal.db.counts.map((c) => c[0])).toEqual([3, 3]);
+  expect(journal.index).toBe(0);
+});
+
+test('removing a search match preserves the selected sibling after restart and omits the note from CSV', async () => {
+  for (const by of ['West', 'East']) {
+    journal.add(0);
+    journal.configure('North', by);
+    journal.commit(true);
+  }
+  journal.choose(1);
+  journal.command('/find East');
+  const t = journal.titles[0];
+  t.note = 'Only this note';
+  journal.item = t;
+  journal.go('remove');
+  journal.confirmRemoval(t);
+  expect(journal.titles).toHaveLength(0);
+  expect(journal.search).toBe('East');
+  expect(exportCSV(journal.db)).not.toContain('Only this note');
+  expect(writeState).toHaveBeenLastCalledWith(expect.any(String), true);
+  const restored = new Journal();
+  await restored.init();
+  expect(restored.titles[restored.index].by).toBe('West');
+  expect(restored.db.titles).toHaveLength(1);
+  restored.destroy();
+});

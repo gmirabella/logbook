@@ -389,3 +389,73 @@ test('a queued report is acknowledged without claiming GitHub has published it',
     post.mockRestore();
   }
 });
+
+test('R only requests removal in details, defaults to Keep, and Y removes just that book', async () => {
+  await render(<App />);
+  await submit('Your name', 'Nova');
+  await key('1');
+  await key('z');
+  const before = saved().db;
+  await key('r');
+  await submit('Title, author or note', 'Piranesi');
+  expect(screen.queryByText('Remove book')).toBeNull();
+  await key('Enter');
+  await key('r');
+  expect(screen.getByText('Piranesi')).toBeTruthy();
+  expect(screen.getByText('Susanna Clarke')).toBeTruthy();
+  expect(screen.getByText('Delete this book and its note?')).toBeTruthy();
+  expect(screen.getByRole('button', { selected: true })).toHaveTextContent(/Keep book$/);
+  await key('Enter');
+  expect(screen.getByText('Read note')).toBeTruthy();
+  await key('r');
+  await key('n');
+  expect(screen.getByText('Read note')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Remove book'));
+  await key('Backspace');
+  expect(screen.getByText('Read note')).toBeTruthy();
+  expect(saved().db).toEqual(before);
+  await key('r');
+  await key('y');
+  expect(screen.getByText('R New search')).toBeTruthy();
+  expect(saved().db.titles).toEqual(before.titles.filter((t) => t.title !== 'Piranesi'));
+  expect(saved().db.counts).toEqual(before.counts);
+  await key('Backspace');
+  expect(screen.getByText('Dune')).toBeTruthy();
+});
+
+test.each([
+  ['z', 'book', 'The Left Hand of Darkness'],
+  ['c', 'film', 'Past Lives'],
+  ['v', 'TV series', 'The Bear'],
+])(
+  'removal is visible on the first detail page for a queued %s title',
+  async (section, kind, title) => {
+    await render(<App />);
+    await submit('Your name', 'Nova');
+    await key('1');
+    await key(section);
+    await key('d');
+    await fireEvent.press(screen.getByText(title));
+    await fireEvent.press(screen.getByText('Remove ' + kind));
+    expect(screen.getByText('Keep ' + kind)).toBeTruthy();
+    if (section === 'v') expect(screen.getByText(/All seasons and bookmarks/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Delete permanently'));
+    expect(saved().db.titles.some((t) => t.title === title)).toBe(false);
+    expect(screen.queryByText(title)).toBeNull();
+  },
+);
+
+test('dropping an audiobook keeps it available for later removal', async () => {
+  await render(<App />);
+  await submit('Your name', 'Nova');
+  await key('1');
+  await key('z');
+  await key('s');
+  await key('Enter');
+  await key('x');
+  expect(saved().db.titles.find((t) => t.title === 'Dune')?.status).toBe(4);
+  await key('r');
+  expect(screen.getByText('Keep audiobook')).toBeTruthy();
+  await key('y');
+  expect(saved().db.titles.some((t) => t.title === 'Dune')).toBe(false);
+});

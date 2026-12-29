@@ -115,6 +115,25 @@ export function rollPeriods(db: DB): void {
   db.periods = current;
 }
 
+function revokeCredit(db: DB, t: Title, season: number) {
+  // Imported completions have no local goal credit.
+  const unit = Math.max(0, t.type - 1);
+  db.periods.forEach((value, i) => {
+    if (t.finishedIn?.[season]?.[i] === value) {
+      db.counts[i][unit] = Math.max(0, db.counts[i][unit] - 1);
+    }
+  });
+}
+
+export function removeTitle(db: DB, t: Title) {
+  const index = db.titles.indexOf(t);
+  if (index < 0) return false;
+  rollPeriods(db);
+  for (const season of t.done) revokeCredit(db, t, season);
+  db.titles.splice(index, 1);
+  return true;
+}
+
 export function changeStatus(db: DB, t: Title, status: number): void {
   rollPeriods(db);
   const unit = Math.max(0, t.type - 1);
@@ -127,12 +146,7 @@ export function changeStatus(db: DB, t: Title, status: number): void {
     for (const counts of db.counts) counts[unit]++;
   } else if (t.status === 3 && status !== 3 && t.done.includes(season)) {
     t.done = t.done.filter((s) => s !== season);
-    // Undo only the credits still in this period. Imports were never credited.
-    db.periods.forEach((value, i) => {
-      if (t.finishedIn?.[season]?.[i] === value) {
-        db.counts[i][unit] = Math.max(0, db.counts[i][unit] - 1);
-      }
-    });
+    revokeCredit(db, t, season);
     if (t.finishedIn) delete t.finishedIn[season];
   }
   t.status = status;

@@ -390,10 +390,13 @@ export function Console() {
       }
       break;
     }
-    case 'detail': {
+    case 'detail':
+    case 'remove': {
       const t = j.item,
-        tv = t.type === 3;
-      heading = shelves[t.type];
+        tv = t.type === 3,
+        removing = screen === 'remove',
+        kind = ['book', 'audiobook', 'film', 'TV series'][t.type];
+      heading = removing ? 'Remove ' + kind : shelves[t.type];
       body = (
         <View style={{ gap: 6 * s }}>
           <View style={{ minHeight: 60 * s, flexDirection: 'row', alignItems: 'center' }}>
@@ -409,12 +412,35 @@ export function Console() {
               )}
             </View>
           </View>
-          <Text {...line} style={text(13, accent)}>
-            {states[t.status]}
-            {tv ? '   S' + t.season + ' E' + t.episode : ''}
-          </Text>
+          {removing ? (
+            <View style={{ borderTopWidth: 1, borderColor: rule, paddingTop: 12 * s, gap: 6 * s }}>
+              <Text allowFontScaling={false} style={text(15)}>
+                Delete this {kind}
+                {t.note ? ' and its note' : ''}?
+              </Text>
+              <Text allowFontScaling={false} style={text(13, muted)}>
+                {tv ? 'All seasons and bookmarks will be removed. ' : ''}
+                This action can’t be undone.
+              </Text>
+            </View>
+          ) : (
+            <Text {...line} style={text(13, accent)}>
+              {states[t.status]}
+              {tv ? '   S' + t.season + ' E' + t.episode : ''}
+            </Text>
+          )}
         </View>
       );
+      if (removing) {
+        option('N', 'Keep ' + kind, () => j.back());
+        option('Y', 'Delete permanently', () => j.confirmRemoval(t));
+        actions.back = () => j.back();
+        hints = [
+          ['Back', 'Cancel'],
+          ['Y', 'Delete'],
+        ];
+        break;
+      }
       const next = () => {
         if (t.status === 3) {
           t.season++;
@@ -451,6 +477,7 @@ export function Console() {
         t.type < 2 ? 'Edit title & author' : tv ? 'Edit title & creator' : 'Edit title & director',
         () => j.editTitle(),
       );
+      option('R', 'Remove ' + kind, () => j.go('remove'));
       break;
     }
     case 'bookmark': {
@@ -644,7 +671,7 @@ export function Console() {
       ];
       break;
   }
-  const perPage = screen === 'matches' ? 4 : 6;
+  const perPage = screen === 'matches' ? 4 : screen === 'detail' ? 7 : 6;
   const first = Math.floor(j.cursor / perPage) * perPage;
   if (rows.length) {
     actions.w = () => {

@@ -72,12 +72,15 @@ You can also tap the controls or swipe through lists. Some Android keyboards han
 | Any unfinished title | **F** | Finish a book, film or the current TV season |
 | Details of any title | **T** | Edit the title and its second line |
 | Details of a queued title | **M** | Move between Fast lane and General, then **Enter** to save |
-| Details of an unfinished title | **X** | Drop it |
+| Details of an unfinished title | **X** | Move it to Dropped and keep its history |
+| Details of any title | **R** | Review permanent removal on a separate screen |
 | Book or audiobook details, in any tab | **N** | Add or read a note. Press **Enter** to edit or save |
 | Finished or dropped film or TV details | **N** | Add or read a note. Press **Enter** to edit or save |
 | Finished or dropped details | **U** | Reopen the title in its previous tab |
 
 **X** only drops a title when its details are open. Finished books show **READ** or **LISTENED**.
+
+**Remove a title** · Open it with **Enter**, then press **R**. Check the title and author. **Keep** is selected by default. Press **N** or **Back** to cancel, or **Y** to delete permanently. This removes the note, TV bookmarks and all seasons, and adjusts monthly and yearly progress. Existing CSV files stay unchanged. In a list, **R** still opens Find.
 
 To jot something down, tap a book or open it with **Enter**, then choose **Add note**. To change it later, choose **Read note → Enter**. Saving keeps the book in its current tab. In a list, **N** still adds a new title.
 
