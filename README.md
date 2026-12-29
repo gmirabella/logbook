@@ -173,6 +173,6 @@ Your journal is stored locally. Manual entries and saved lists work offline. Onl
 
 When reporting is enabled, press **G** on Home for **Give feedback**, or type `/report`. Enter a title and description. Review them, then press **Y** to publish or **E** to edit. Only those two fields go to the public [Logbook issues](https://github.com/gmirabella/logbook/issues). Keep personal details and notes out of the report. You can stay in the app without a GitHub account.
 
-**Report received** means publication is pending. **Issue #… published** confirms GitHub has created the issue. The 0.1.2 APK does not include in-app reporting.
+**Report received** means publication is pending. **Issue #… published** confirms GitHub has created the issue. In-app reporting is disabled in the public 0.1.3 APK. [Report an issue on GitHub](https://github.com/gmirabella/logbook/issues/new).
 
 VCR OSD Mono by Riciery Leal. See [font licenses](licenses/) for the other typefaces.
